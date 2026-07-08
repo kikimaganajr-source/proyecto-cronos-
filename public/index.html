@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Proyecto Cronos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Bitter:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+:root{
+  --ink:#14122A;
+  --ink2:#1D1B3E;
+  --ink3:#26234F;
+  --brass:#D9A441;
+  --brass-dim:#8a6c2f;
+  --teal:#4FD1C5;
+  --red:#E1584F;
+  --cream:#F1EAD8;
+  --violet:#8B7FD1;
+  --line: rgba(217,164,65,0.35);
+  --shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 20% -10%, #241f52 0%, transparent 60%),
+    radial-gradient(1000px 700px at 110% 10%, #2a1f3f 0%, transparent 55%),
+    var(--ink);
+  color:var(--cream);
+  font-family:'Bitter', serif;
+  min-height:100vh;
+}
+h1,h2,h3,.hud{font-family:'Space Grotesk',sans-serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+#app{max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+
+.panel{
+  position:relative;
+  background:linear-gradient(180deg, var(--ink2), var(--ink3));
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:26px;
+  box-shadow:var(--shadow);
+  margin-bottom:20px;
+}
+.panel::before,.panel::after{
+  content:"";position:absolute;width:14px;height:14px;
+  border:2px solid var(--brass);opacity:0.8;
+}
+.panel::before{top:-1px;left:-1px;border-right:none;border-bottom:none;}
+.panel::after{bottom:-1px;right:-1px;border-left:none;border-top:none;}
+
+.eyebrow{
+  font-family:'Space Grotesk',sans-serif;
+  letter-spacing:0.18em;text-transform:uppercase;
+  font-size:12px;color:var(--brass);margin:0 0 8px;
+}
+h1.title{font-size:clamp(28px,5vw,44px);margin:0 0 4px;color:var(--cream);}
+.subtitle{color:var(--violet);margin:0 0 20px;font-style:italic;}
+
+.btn{
+  font-family:'Space Grotesk',sans-serif;
+  background:transparent;
+  border:1.5px solid var(--brass);
+  color:var(--cream);
+  padding:12px 20px;border-radius:3px;cursor:pointer;
+  font-size:15px;font-weight:600;letter-spacing:0.02em;
+  transition:all .15s ease;
+}
+.btn:hover{background:var(--brass);color:var(--ink);}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn:disabled:hover{background:transparent;color:var(--cream);}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--ink);}
+.btn.primary:hover{filter:brightness(1.1);}
+.btn.danger{border-color:var(--red);color:var(--red);}
+.btn.danger:hover{background:var(--red);color:var(--ink);}
+.btn.block{width:100%;text-align:center;}
+.row{display:flex;gap:12px;flex-wrap:wrap;}
+
+input[type=text]{
+  font-family:'IBM Plex Mono',monospace;
+  background:var(--ink);border:1.5px solid var(--line);color:var(--cream);
+  padding:12px 14px;border-radius:3px;font-size:16px;width:100%;
+}
+input[type=text]:focus{outline:none;border-color:var(--brass);}
+
+/* Chronometer signature element */
+.chrono-wrap{display:flex;align-items:center;justify-content:center;margin:6px 0 20px;}
+.chrono{width:150px;height:150px;position:relative;}
+.chrono svg{width:100%;height:100%;}
+.chrono-readout{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.chrono-readout .num{font-size:22px;font-weight:700;color:var(--cream);}
+.chrono-readout .lbl{font-size:9px;letter-spacing:.14em;color:var(--brass);text-transform:uppercase;}
+
+/* resource gauges */
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0;}
+.gauge{background:var(--ink);border:1px solid var(--line);border-radius:3px;padding:10px 12px;}
+.gauge .g-top{display:flex;justify-content:space-between;font-size:12px;color:var(--violet);margin-bottom:6px;letter-spacing:.04em;}
+.gauge .g-val{font-family:'IBM Plex Mono',monospace;color:var(--cream);}
+.gauge .bar{height:7px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;}
+.gauge .bar > div{height:100%;border-radius:4px;transition:width .5s ease;}
+.gauge.salud .bar>div{background:var(--red);}
+.gauge.energia .bar>div{background:var(--teal);}
+.gauge.combustible .bar>div{background:var(--brass);}
+.gauge.moral .bar>div{background:var(--violet);}
+.gauge.tecnologia .bar>div{background:#7fb8e0;}
+.gauge.integridad .bar>div{background:linear-gradient(90deg,var(--teal),var(--brass));}
+
+/* era illustration frame */
+.art-frame{
+  border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--ink);
+  margin-bottom:18px;position:relative;
+}
+.art-frame svg{display:block;width:100%;height:auto;}
+.art-tag{position:absolute;top:10px;left:10px;background:rgba(20,18,42,0.75);
+  border:1px solid var(--brass);color:var(--brass);font-family:'Space Grotesk',sans-serif;
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:2px;}
+
+.story-text{font-size:17px;line-height:1.6;color:var(--cream);}
+
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px;}
+.option{
+  background:var(--ink);border:1.5px solid var(--line);border-radius:4px;padding:16px;cursor:pointer;
+  transition:border-color .15s ease, transform .1s ease;
+}
+.option:hover{border-color:var(--brass);transform:translateY(-2px);}
+.option.selected{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal);}
+.option .opt-id{font-family:'Space Grotesk',sans-serif;color:var(--brass);font-weight:700;font-size:13px;letter-spacing:.08em;}
+.option .opt-label{font-family:'Space Grotesk',sans-serif;font-size:18px;margin:4px 0 8px;color:var(--cream);}
+.option .opt-desc{font-size:14px;color:var(--violet);line-height:1.4;}
+.vote-tally{font-size:12px;color:var(--teal);margin-top:8px;font-family:'IBM Plex Mono',monospace;}
+
+.role-card{
+  background:linear-gradient(160deg,#2a1f3f,#1a1633);
+  border:1.5px solid var(--brass);border-radius:6px;padding:22px;text-align:center;cursor:pointer;
+  user-select:none;
+}
+.role-card .icon{font-size:44px;margin-bottom:8px;}
+.role-card h2{margin:0 0 2px;color:var(--brass);}
+.role-card .hint{color:var(--violet);font-size:13px;margin-top:10px;font-style:italic;}
+.role-secret{display:none;text-align:left;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;}
+.role-secret.show{display:block;}
+.role-secret .lbl{font-family:'Space Grotesk',sans-serif;color:var(--teal);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:10px 0 4px;}
+
+.log-entry{border-left:2px solid var(--brass-dim);padding:6px 0 6px 12px;margin-bottom:8px;font-size:13px;color:var(--violet);}
+.log-entry b{color:var(--cream);}
+
+.delta{display:inline-flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:13px;
+  padding:3px 8px;border-radius:3px;margin:3px 6px 3px 0;}
+.delta.pos{background:rgba(79,209,197,0.15);color:var(--teal);}
+.delta.neg{background:rgba(225,88,79,0.15);color:var(--red);}
+
+.code-display{font-family:'IBM Plex Mono',monospace;font-size:38px;letter-spacing:.2em;color:var(--brass);
+  text-align:center;padding:14px;border:1.5px dashed var(--brass);border-radius:6px;margin:14px 0;}
+
+.player-chip{display:inline-flex;align-items:center;gap:8px;background:var(--ink);border:1px solid var(--line);
+  border-radius:20px;padding:6px 14px;margin:4px 6px 4px 0;font-size:14px;}
+.player-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);}
+
+.ending-badge{font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink);background:var(--brass);display:inline-block;padding:5px 14px;border-radius:3px;margin-bottom:10px;}
+
+.timer-bar{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:10px 0 4px;}
+.timer-bar>div{height:100%;background:var(--teal);transition:width 1s linear;}
+
+.reflection li{margin-bottom:10px;line-height:1.5;}
+.footer-note{color:var(--violet);font-size:12px;text-align:center;margin-top:30px;opacity:.7;}
+
+@media(max-width:640px){
+  .panel{padding:18px;}
+  .code-display{font-size:28px;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   PROYECTO CRONOS — motor de juego
+   ========================================================= */
+
+/* ---------- almacenamiento compartido real (servidor propio vía HTTP) ---------- */
+window.storage = {
+  async set(key, value){
+    try{
+      const res = await fetch('/api/kv/set', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ key, value })
+      });
+      if(!res.ok) return null;
+      return { ok:true };
+    }catch(e){ console.error('set fail', e); return null; }
+  },
+  async get(key){
+    try{
+      const res = await fetch('/api/kv/get?key='+encodeURIComponent(key));
+      if(!res.ok) return null;
+      const data = await res.json();
+      if(data.value===null || data.value===undefined) return null;
+      return { value: data.value };
+    }catch(e){ return null; }
+  },
+  async list(prefix){
+    try{
+      const res = await fetch('/api/kv/list?prefix='+encodeURIComponent(prefix));
+      if(!res.ok) return null;
+      const data = await res.json();
+      return { keys: data.keys || [] };
+    }catch(e){ return null; }
+  }
+};
+
+/* ---------- utilidades de almacenamiento compartido ---------- */
+async function sset(key, value, shared){ try{ return await window.storage.set(key, JSON.stringify(value), !!shared); }catch(e){ console.error('set fail',e); return null; } }
+async function sget(key, shared){ try{ const r = await window.storage.get(key, !!shared); return r ? JSON.parse(r.value) : null; }catch(e){ return null; } }
+async function slist(prefix, shared){ try{ const r = await window.storage.list(prefix, !!shared); return r ? r.keys : []; }catch(e){ return []; } }
+
+function randCode(){ const chars='ACDEFGHJKMNPQRTUVWXY34679'; let s=''; for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return s; }
+function uid(){ return 'p'+Math.random().toString(36).slice(2,9); }
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+/* ---------- datos del juego ---------- */
+const ROLES = [
+  {id:'capitan', name:'Capitán', icon:'⏱️', info:'Conoces cuánto tiempo real queda antes del colapso (súmalo mentalmente al reloj visible: siempre son 4h menos de lo que marca el Cronómetro).', objective:'Objetivo oculto: que ningún integrante del equipo muera o sea sacrificado.'},
+  {id:'cientifico', name:'Científico', icon:'🔬', info:'Entiendes las anomalías temporales: cualquier opción marcada como arriesgada puede alterar el futuro más de lo que parece.', objective:'Objetivo oculto: conservar la mayor cantidad posible de Tecnología al final de la partida.'},
+  {id:'historiador', name:'Historiador', icon:'📜', info:'Conoces la historia real de cada época: las opciones que "modifican" o "alteran" un evento dañan la Integridad Temporal aunque no lo diga el texto.', objective:'Objetivo oculto: evitar cualquier alteración histórica importante (mantener Integridad Temporal alta).'},
+  {id:'ingeniero', name:'Ingeniero', icon:'⚙️', info:'Controlas el CronoPortal: si el Combustible o la Energía llegan a 0, puedes intentar una reparación de emergencia una vez por partida (avísale al anfitrión cuando quieras usarla).', objective:'Objetivo oculto: nunca quedarse en 0 de Energía ni Combustible.'},
+  {id:'medico', name:'Médico', icon:'🩺', info:'Conoces el estado físico real del equipo: si la Salud baja de 30, puedes pedir usar un suministro médico para recuperar +15 antes de aplicar consecuencias.', objective:'Objetivo oculto: mantener la Moral del equipo por encima de 50 durante toda la partida.'},
+  {id:'explorador', name:'Explorador', icon:'🧭', info:'Antes de cada misión recibes una pista sobre los peligros de la próxima época — pide al anfitrión que te la lea aparte si quieres jugarla en secreto.', objective:'Objetivo oculto: encontrar recursos ocultos (propone explorar antes de votar en al menos 3 misiones).'},
+  {id:'agente', name:'Agente de Apoyo', icon:'🛰️', info:'No tienes información exclusiva, pero puedes pedir a cualquier compañero que te resuma su rol antes de votar.', objective:'Objetivo oculto: asegurarte de que todos los roles hablen antes de cada votación.'},
+];
+
+const EVENTS = [
+  {id:'tormenta', name:'Tormenta Temporal', desc:'Una tormenta de partículas cronales golpea al equipo mientras viajan.', effect:{tiempo:-5, integridad:-4}},
+  {id:'saboteador', name:'Saboteador', desc:'Alguien dentro de la AIT ha estado filtrando información al enemigo.', effect:{moral:-10}},
+  {id:'fallaPortal', name:'Falla del Portal', desc:'El CronoPortal sufre una descarga inesperada al abrirse.', effect:{combustible:-14}},
+  {id:'aliado', name:'Aliado Inesperado', desc:'Un viajero temporal desconocido ayuda al equipo en el último momento.', effect:{salud:14}},
+  {id:'paradoja', name:'Paradoja Temporal', desc:'Una paradoja se genera por un objeto que cruzó dos veces la misma línea de tiempo.', effect:{integridad:-9}},
+  {id:'perdida', name:'Recursos Perdidos', desc:'Parte del equipo cae en una grieta temporal y pierde el equipaje.', effect:{tecnologia:-8, combustible:-8}},
+  {id:'distorsion', name:'Distorsión del Tiempo', desc:'El reloj interno del equipo se desincroniza de la línea principal.', effect:{tiempo:-7}},
+  {id:'doblesalto', name:'Doble Salto Temporal', desc:'El portal salta dos veces seguidas, adelantando y desgastando al equipo.', effect:{tiempo:8, energia:-9}},
+  {id:'liderazgo', name:'Cambio de Liderazgo', desc:'Una discusión tensa hace tambalear la autoridad del Capitán.', effect:{moral:-6}},
+  {id:'fuga', name:'Fuga de Energía', desc:'Un microcorte deja al equipo con menos energía temporal de la esperada.', effect:{energia:-12}},
+];
+
+/* Ilustraciones planas por época — usan variables CSS vía clases utilitarias */
+const ART = {
+  prologo:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <circle cx="200" cy="110" r="78" fill="none" stroke="var(--brass)" stroke-width="2"/>
+    <circle cx="200" cy="110" r="55" fill="none" stroke="var(--teal)" stroke-width="2" opacity="0.7"/>
+    <circle cx="200" cy="110" r="30" class="fill-violet" opacity="0.35"/>
+    <line x1="200" y1="110" x2="200" y2="65" stroke="var(--cream)" stroke-width="3"/>
+    <line x1="200" y1="110" x2="235" y2="120" stroke="var(--cream)" stroke-width="3"/>
+    <circle cx="200" cy="110" r="4" class="fill-brass"/>
+  </svg>`,
+  jurasico:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <circle cx="330" cy="50" r="26" class="fill-brass" opacity="0.85"/>
+    <path d="M0 170 Q100 120 200 165 T400 150 V220 H0 Z" class="fill-violet" opacity="0.5"/>
+    <path d="M0 195 Q120 150 250 190 T400 185 V220 H0 Z" fill="#2e7d5b"/>
+    <g class="fill-ink">
+      <path d="M60 190 Q90 120 150 140 L165 110 L175 145 Q220 150 210 190 Z"/>
+      <rect x="55" y="185" width="14" height="30"/>
+      <rect x="140" y="185" width="14" height="30"/>
+    </g>
+  </svg>`,
+  egipto:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <circle cx="90" cy="55" r="24" class="fill-brass"/>
+    <rect x="0" y="180" width="400" height="40" fill="#3a2f1f"/>
+    <polygon points="200,70 300,190 100,190" class="fill-brass" opacity="0.9"/>
+    <polygon points="200,70 250,190 200,190" fill="#a97e2f"/>
+    <polygon points="320,120 360,190 280,190" class="fill-violet" opacity="0.6"/>
+    <rect x="30" y="150" width="8" height="40" fill="#3a6b4a"/>
+    <rect x="45" y="140" width="8" height="50" fill="#3a6b4a"/>
+  </svg>`,
+  roma:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <rect x="0" y="185" width="400" height="35" fill="#3a2f1f"/>
+    <g class="fill-brass">
+      <rect x="40" y="90" width="16" height="95"/>
+      <rect x="90" y="90" width="16" height="95"/>
+      <rect x="140" y="90" width="16" height="95"/>
+      <rect x="190" y="90" width="16" height="95"/>
+      <rect x="240" y="90" width="16" height="95"/>
+      <rect x="290" y="90" width="16" height="95"/>
+      <rect x="30" y="78" width="286" height="14"/>
+    </g>
+    <path d="M30 78 Q173 20 316 78" fill="none" stroke="var(--teal)" stroke-width="3"/>
+  </svg>`,
+  medieval:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <rect x="0" y="180" width="400" height="40" fill="#241f45"/>
+    <g class="fill-violet">
+      <rect x="80" y="110" width="240" height="80"/>
+      <rect x="80" y="80" width="30" height="35"/>
+      <rect x="160" y="70" width="30" height="45"/>
+      <rect x="240" y="80" width="30" height="35"/>
+      <polygon points="160,70 175,45 190,70"/>
+    </g>
+    <rect x="185" y="150" width="30" height="40" class="fill-ink"/>
+  </svg>`,
+  industrial:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <rect x="0" y="185" width="400" height="35" fill="#241f45"/>
+    <g class="fill-brass">
+      <rect x="60" y="110" width="220" height="75"/>
+      <rect x="90" y="60" width="22" height="60"/>
+      <rect x="150" y="40" width="22" height="80"/>
+      <rect x="210" y="70" width="22" height="50"/>
+    </g>
+    <circle cx="161" cy="35" r="10" fill="none" stroke="var(--violet)" stroke-width="8" opacity="0.5"/>
+    <circle cx="200" cy="150" r="20" fill="none" stroke="var(--teal)" stroke-width="4"/>
+  </svg>`,
+  guerra:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <polygon points="0,220 130,120 400,220" fill="#241f45"/>
+    <rect x="150" y="140" width="90" height="60" class="fill-violet" opacity="0.6"/>
+    <rect x="180" y="120" width="30" height="25" fill="#555"/>
+    <line x1="0" y1="60" x2="180" y2="130" stroke="var(--brass)" stroke-width="2" opacity="0.5"/>
+    <line x1="400" y1="40" x2="220" y2="130" stroke="var(--brass)" stroke-width="2" opacity="0.5"/>
+    <circle cx="60" cy="55" r="8" class="fill-brass"/>
+  </svg>`,
+  futuro:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <g class="fill-violet" opacity="0.85">
+      <rect x="40" y="90" width="30" height="110"/>
+      <rect x="90" y="60" width="30" height="140"/>
+      <rect x="140" y="100" width="30" height="100"/>
+      <rect x="230" y="50" width="30" height="150"/>
+      <rect x="280" y="90" width="30" height="110"/>
+      <rect x="330" y="70" width="30" height="130"/>
+    </g>
+    <circle cx="200" cy="45" r="18" fill="none" stroke="var(--teal)" stroke-width="3"/>
+    <circle cx="200" cy="45" r="5" class="fill-teal"/>
+    <line x1="0" y1="200" x2="400" y2="200" stroke="var(--brass)" stroke-width="1" opacity="0.4"/>
+  </svg>`,
+  colapso:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <circle cx="200" cy="110" r="80" fill="none" stroke="var(--red)" stroke-width="2"/>
+    <line x1="150" y1="60" x2="200" y2="110" stroke="var(--red)" stroke-width="2"/>
+    <line x1="260" y1="70" x2="200" y2="110" stroke="var(--red)" stroke-width="2"/>
+    <line x1="230" y1="170" x2="200" y2="110" stroke="var(--red)" stroke-width="2"/>
+    <line x1="120" y1="150" x2="200" y2="110" stroke="var(--red)" stroke-width="2"/>
+    <circle cx="200" cy="110" r="5" class="fill-red"/>
+  </svg>`,
+  final:`<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="220" class="fill-ink"/>
+    <circle cx="200" cy="110" r="70" fill="none" stroke="var(--teal)" stroke-width="3"/>
+    <circle cx="200" cy="110" r="45" fill="none" stroke="var(--brass)" stroke-width="2"/>
+    <circle cx="200" cy="110" r="6" class="fill-cream"/>
+  </svg>`
+};
+const artStyleTag = document.createElement('style');
+artStyleTag.textContent = `.fill-ink{fill:var(--ink)}.fill-brass{fill:var(--brass)}.fill-teal{fill:var(--teal)}.fill-red{fill:var(--red)}.fill-cream{fill:var(--cream)}.fill-violet{fill:var(--violet)}`;
+document.head.appendChild(artStyleTag);
+
+/* Misiones */
+const MISSIONS = [
+  { id:1, era:'jurasico', title:'Misión 1 · Era Jurásica', tag:'≈150,000,000 a.C.',
+    story:'El primer Fragmento Cronos está clavado en una roca dentro de un valle custodiado por un T-Rex territorial. Sin ese fragmento, el CronoPortal no puede seguir el rastro del Dr. Kron.',
+    options:[
+      {id:'A', label:'Rodearlo', desc:'+20 Salud, −8 Tiempo. Camino largo pero seguro.', effect:{salud:20, tiempo:-8}, flag:'rodeoTRex'},
+      {id:'B', label:'Distraerlo', desc:'−15 Tecnología, +10 Tiempo. Usan un señuelo holográfico.', effect:{tecnologia:-15, tiempo:10}},
+      {id:'C', label:'Enfrentarlo', desc:'50% de éxito. Si ganan: +25 recursos variados. Si pierden: −30 Salud.', chance:0.5,
+        successEffect:{salud:10, tecnologia:8, combustible:7}, failEffect:{salud:-30}},
+    ]},
+  { id:2, era:'egipto', title:'Misión 2 · Antiguo Egipto', tag:'≈2560 a.C.',
+    story:'Deben entrar a una pirámide antes de que los sacerdotes sellen su cámara interior para siempre, donde se esconde el segundo Fragmento Cronos.',
+    options:[
+      {id:'A', label:'Esperar la noche', desc:'−10 Tiempo, +6 Integridad Temporal. Discretos pero lentos.', effect:{tiempo:-10, integridad:6}},
+      {id:'B', label:'Entrar disfrazados', desc:'−10 Combustible (energía del holotraje), +12 Tecnología.', effect:{combustible:-10, tecnologia:12}},
+      {id:'C', label:'Sobornar obreros', desc:'−12 Tecnología (se entrega equipo como pago), +14 Tiempo.', effect:{tecnologia:-12, tiempo:14}},
+      {id:'D', label:'Modificar la construcción', desc:'+20 Tecnología, pero −30 Integridad Temporal: el futuro cambia por completo.', effect:{tecnologia:20, integridad:-30}, flag:'pyramidModified'},
+    ]},
+  { id:3, era:'roma', title:'Misión 3 · Imperio Romano', tag:'≈100 d.C.',
+    story:'Una legión romana está a punto de perder una batalla clave para la historia. El Fragmento Cronos está en manos de su general.',
+    options:[
+      {id:'A', label:'Ayudar a la legión', desc:'+12 Moral, +10 Salud, −10 Tiempo. La historia sigue su curso.', effect:{moral:12, salud:10, tiempo:-10}},
+      {id:'B', label:'Ignorar el combate', desc:'−14 Moral. Consiguen el fragmento sin ser vistos, pero algo cambia.', effect:{moral:-14}, flag:'romeAltered'},
+      {id:'C', label:'Robar suministros', desc:'+14 Combustible, +10 Tecnología, −16 Moral, −10 Integridad Temporal.', effect:{combustible:14, tecnologia:10, moral:-16, integridad:-10}, flag:'romeAltered'},
+      {id:'D', label:'Esconderse y observar', desc:'+8 Salud, −12 Moral, −8 Tiempo.', effect:{salud:8, moral:-12, tiempo:-8}},
+    ]},
+  { id:4, era:'medieval', title:'Misión 4 · Edad Media', tag:'≈1350 d.C.',
+    story:'Una epidemia arrasa la aldea donde se oculta el siguiente Fragmento Cronos. El equipo debe decidir cuánto arriesgarse por los habitantes.',
+    options:[
+      {id:'A', label:'Ayudar a los enfermos', desc:'+18 Moral, −14 Salud (riesgo de contagio), −8 Tiempo.', effect:{moral:18, salud:-14, tiempo:-8}},
+      {id:'B', label:'Seguir de largo', desc:'−16 Moral, +6 Tiempo.', effect:{moral:-16, tiempo:6}},
+      {id:'C', label:'Buscar una cura', desc:'+16 Tecnología, +10 Moral, −14 Tiempo.', effect:{tecnologia:16, moral:10, tiempo:-14}},
+      {id:'D', label:'Robar alimentos', desc:'+14 Salud, −18 Moral, −12 Integridad Temporal.', effect:{salud:14, moral:-18, integridad:-12}},
+    ]},
+  { id:5, era:'industrial', title:'Misión 5 · Revolución Industrial', tag:'≈1840 d.C.',
+    story:'El CronoPortal necesita carbón para recalibrarse y seguir el rastro del Dr. Kron a través de la próxima era.',
+    options:[
+      {id:'A', label:'Comprar carbón', desc:'−16 Tecnología (se paga con piezas valiosas), +18 Combustible.', effect:{tecnologia:-16, combustible:18}},
+      {id:'B', label:'Fabricarlo', desc:'−14 Tiempo, +16 Combustible, +8 Tecnología.', effect:{tiempo:-14, combustible:16, tecnologia:8}},
+      {id:'C', label:'Robarlo', desc:'+20 Combustible, −14 Moral, −14 Integridad Temporal.', effect:{combustible:20, moral:-14, integridad:-14}},
+      {id:'D', label:'Esperar otra fuente', desc:'−16 Tiempo, sin ganancias ni pérdidas mayores.', effect:{tiempo:-16}},
+    ]},
+  { id:6, era:'guerra', title:'Misión 6 · Segunda Guerra Mundial', tag:'≈1943 d.C.',
+    story:'Un laboratorio secreto guarda tecnología que podría alterar el resultado de la guerra — y quizás el rastro del Dr. Kron.',
+    options:[
+      {id:'A', label:'Entrar y tomar solo el fragmento', desc:'−10 Salud (riesgo), +10 Integridad Temporal.', effect:{salud:-10, integridad:10}},
+      {id:'B', label:'Destruir el laboratorio', desc:'−16 Combustible, +16 Integridad Temporal.', effect:{combustible:-16, integridad:16}},
+      {id:'C', label:'Robar la tecnología', desc:'+22 Tecnología, −18 Integridad Temporal.', effect:{tecnologia:22, integridad:-18}},
+      {id:'D', label:'No intervenir', desc:'−12 Moral, sin más cambios.', effect:{moral:-12}},
+    ]},
+  { id:7, era:'futuro', title:'Misión 7 · Año 2080', tag:'Gobierno de las IA',
+    story:'Una inteligencia artificial gobierna lo que queda de la civilización. Tiene el penúltimo Fragmento Cronos y ofrece un trato.',
+    options:[
+      {id:'A', label:'Negociar', desc:'+14 Moral, +10 Tecnología, −8 Tiempo.', effect:{moral:14, tecnologia:10, tiempo:-8}},
+      {id:'B', label:'Hackear el sistema', desc:'+18 Tecnología, −16 Integridad Temporal, −10 Energía.', effect:{tecnologia:18, integridad:-16, energia:-10}},
+      {id:'C', label:'Escapar', desc:'−14 Tiempo, +12 Salud.', effect:{tiempo:-14, salud:12}},
+      {id:'D', label:'Aliarse con la IA', desc:'+28 Tecnología, −20 Integridad Temporal. El futuro queda atado a la máquina.', effect:{tecnologia:28, integridad:-20}, flag:'aiAlliance'},
+    ]},
+  { id:8, era:'colapso', title:'Misión 8 · Año 3200', tag:'El colapso final',
+    story:'Todo el tiempo colapsa en un único punto. Aquí, finalmente, aparece el Dr. Elias Kron — pero no está solo, y no todo en él parece intacto.',
+    options:[
+      {id:'A', label:'Restaurar el núcleo con todos los fragmentos', desc:'−20 Energía, −20 Combustible, +30 Integridad Temporal si el equipo llega con suficientes recursos.', effect:{energia:-20, combustible:-20, integridad:30}},
+      {id:'B', label:'Sacrificar tecnología para estabilizar el portal', desc:'−30 Tecnología, +20 Integridad Temporal, +10 Salud.', effect:{tecnologia:-30, integridad:20, salud:10}},
+      {id:'C', label:'Rescate rápido, dejando atrás el resto', desc:'+20 Tiempo, −20 Moral. El equipo vuelve, pero incompleto.', effect:{tiempo:20, moral:-20}, flag:'sacrificeEnding'},
+      {id:'D', label:'Confiar en el Dr. Kron, sea quien sea ahora', desc:'Resultado incierto: +/-20 en Integridad Temporal según el resto de decisiones tomadas.', effect:{}, wildcard:true},
+    ]},
+];
+
+/* ---------- estado local (en memoria, no persiste al recargar) ---------- */
+let session = { code:null, isHost:false, playerId:null, playerName:null, role:null };
+let pollHandle = null;
+let discussionInterval = null;
+let selectedVote = null;
+
+function defaultResources(){ return {salud:100, energia:100, combustible:100, moral:100, tecnologia:60, tiempo:72, integridad:100}; }
+function defaultState(){
+  return { phase:'lobby', missionIndex:0, resources:defaultResources(), log:[], flags:{}, discussionEnd:0,
+           lastOutcome:null, endingId:null, rolesAssigned:false };
+}
+
+/* ---------- capa de datos compartidos ---------- */
+async function getState(code){ return (await sget('state:'+code, true)) || defaultState(); }
+async function setState(code, st){ return sset('state:'+code, st, true); }
+
+async function getRoster(code){
+  const keys = await slist('player:'+code+':', true);
+  const out = [];
+  for(const k of keys){
+    try{
+      const r = await window.storage.get(k, true);
+      if(r) out.push(JSON.parse(r.value));
+    }catch(e){}
+  }
+  return out;
+}
+async function getPlayer(code, id){ return await sget('player:'+code+':'+id, true); }
+async function setPlayer(code, id, data){ return sset('player:'+code+':'+id, data, true); }
+
+/* ---------- helpers de juego ---------- */
+function applyEffect(resources, effect){
+  const r = {...resources};
+  for(const k in effect){
+    if(k==='tiempo') r.tiempo = clamp(r.tiempo + effect[k], 0, 999);
+    else if(k==='tecnologia') r.tecnologia = clamp(r.tecnologia + effect[k], 0, 999);
+    else r[k] = clamp((r[k]||0) + effect[k], 0, 100);
+  }
+  return r;
+}
+function deltaBadges(effect){
+  if(!effect) return '';
+  const names = {salud:'Salud',energia:'Energía',combustible:'Combustible',moral:'Moral',tecnologia:'Tecnología',tiempo:'Tiempo',integridad:'Integridad'};
+  return Object.keys(effect).map(k=>{
+    const v = effect[k]; if(!v) return '';
+    const cls = v>0 ? 'pos':'neg';
+    return `<span class="delta ${cls}">${names[k]||k} ${v>0?'+':''}${v}</span>`;
+  }).join('');
+}
+
+function checkForcedSacrifice(resources, flags){
+  if(resources.salud<=25 && !flags.teamMemberLost){
+    flags.teamMemberLost = true;
+    resources.salud = Math.max(resources.salud, 25);
+    return true;
+  }
+  return false;
+}
+function checkGameOver(resources){
+  return resources.salud<=0 || resources.tiempo<=0 || resources.integridad<=0 || resources.energia<=0 || resources.combustible<=0;
+}
+
+const ENDINGS = {
+  catastrofico: {title:'Final catastrófico', desc:'La línea temporal colapsa. Las épocas se funden entre sí y la humanidad, tal como la conocían, desaparece del registro del tiempo.'},
+  perfecto: {title:'Final perfecto', desc:'El Dr. Kron es rescatado y la línea temporal se restaura por completo. La AIT documenta la misión como un modelo de coordinación y decisiones equilibradas.'},
+  exitoso: {title:'Final exitoso', desc:'El Dr. Kron regresa a salvo, aunque quedan pequeñas alteraciones históricas que la AIT deberá vigilar en el futuro.'},
+  sacrificado: {title:'Final sacrificado', desc:'La misión se cumple, pero no todos los miembros del equipo regresan intactos. Su nombre queda grabado en el Monumento a los Guardianes del Tiempo.'},
+  alternativo: {title:'Final alternativo', desc:'El mundo se reconstruye sobre una historia diferente a la original — irreconocible, pero estable.'},
+  tecnologico: {title:'Final tecnológico', desc:'La alianza con la inteligencia artificial se profundiza: las máquinas terminan gobernando el futuro de la humanidad.'},
+  jurasico: {title:'Final jurásico', desc:'Al perdonar al T-Rex, algo cambió en la cadena evolutiva: los dinosaurios sobreviven, de alguna forma, hasta la era moderna.'},
+  imperial: {title:'Final imperial', desc:'El Imperio Romano nunca cae. Dos mil años después, el mundo entero vive bajo su sombra.'},
+};
+
+function computeEnding(resources, flags){
+  if(checkGameOver(resources)) return 'catastrofico';
+  if(flags.dinoSurvive) return 'jurasico';
+  if(flags.aiAlliance && resources.tecnologia>=70) return 'tecnologico';
+  if(flags.romeAltered) return 'imperial';
+  if(flags.pyramidModified) return 'alternativo';
+  if(flags.teamMemberLost || flags.sacrificeEnding) return 'sacrificado';
+  if(resources.integridad>=95) return 'perfecto';
+  if(resources.integridad>=50) return 'exitoso';
+  return 'catastrofico';
+}
+
+/* ---------- render raíz ---------- */
+function render(html){ document.getElementById('app').innerHTML = html; }
+
+function chronoDial(resources){
+  const pct = clamp(resources.integridad,0,100);
+  const cracked = pct < 40;
+  return `<div class="chrono-wrap"><div class="chrono"><svg viewBox="0 0 150 150">
+    <circle cx="75" cy="75" r="66" fill="none" stroke="var(--ink)" stroke-width="10"/>
+    <circle cx="75" cy="75" r="66" fill="none" stroke="var(--brass)" stroke-width="10" opacity="0.25"/>
+    <circle cx="75" cy="75" r="66" fill="none" stroke="${cracked?'var(--red)':'var(--teal)'}" stroke-width="10"
+      stroke-dasharray="${2*Math.PI*66}" stroke-dashoffset="${2*Math.PI*66*(1-pct/100)}" stroke-linecap="round" transform="rotate(-90 75 75)"/>
+    ${cracked?'<line x1="75" y1="75" x2="50" y2="40" stroke="var(--red)" stroke-width="2"/><line x1="75" y1="75" x2="105" y2="50" stroke="var(--red)" stroke-width="2"/>':''}
+  </svg><div class="chrono-readout"><div class="num mono">${resources.tiempo}h</div><div class="lbl">Tiempo restante</div></div></div></div>`;
+}
+
+function gaugesHTML(r){
+  const items = [
+    ['salud','Salud',r.salud,100],['energia','Energía',r.energia,100],['combustible','Combustible',r.combustible,100],
+    ['moral','Moral',r.moral,100],['tecnologia','Tecnología',r.tecnologia,100],['integridad','Integridad Temporal',r.integridad,100]
+  ];
+  return `<div class="gauges">${items.map(([cls,label,val,max])=>`
+    <div class="gauge ${cls}"><div class="g-top"><span>${label}</span><span class="g-val">${val}</span></div>
+    <div class="bar"><div style="width:${clamp(val/max*100,0,100)}%"></div></div></div>`).join('')}</div>`;
+}
+
+function artFrame(eraId, tag){
+  return `<div class="art-frame"><span class="art-tag">${tag}</span>${ART[eraId]||ART.prologo}</div>`;
+}
+
+/* ============ VISTA: LANDING ============ */
+function viewLanding(){
+  render(`
+  <div class="panel">
+    <div class="eyebrow">Agencia Internacional del Tiempo · AIT</div>
+    <h1 class="title">PROYECTO CRONOS</h1>
+    <p class="subtitle">Salvar el pasado para proteger el futuro.</p>
+    ${artFrame('prologo','Prólogo')}
+    <p class="story-text">El Dr. Elias Kron ha desaparecido dentro del tiempo. Todas las épocas comienzan a mezclarse.
+    Si el equipo no lo rescata antes de que el Cronómetro llegue a cero, la historia desaparecerá para siempre.</p>
+    <div class="row" style="margin-top:20px">
+      <button class="btn primary block" style="flex:1" onclick="goHostSetup()">🖥️ Soy el anfitrión — Pantalla principal</button>
+      <button class="btn block" style="flex:1" onclick="goPlayerSetup()">📱 Soy jugador — Mi celular</button>
+    </div>
+  </div>
+  <p class="footer-note">2 a 8 jugadores (ideal 6) · 60–90 minutos · Cada jugador necesita su propio dispositivo</p>
+  `);
+}
+
+/* ============ HOST FLOW ============ */
+async function goHostSetup(){
+  const code = randCode();
+  session = {code, isHost:true, playerId:null, playerName:null, role:null};
+  await setState(code, defaultState());
+  renderHostLobby();
+  startHostPolling();
+}
+function renderHostLobby(){
+  render(`
+  <div class="panel">
+    <div class="eyebrow">Pantalla principal</div>
+    <h1 class="title">Sala de mando</h1>
+    <p class="subtitle">Compártele este código a cada jugador para que se una desde su celular.</p>
+    <div class="code-display">${session.code}</div>
+    <div id="roster-box"><p class="story-text">Esperando jugadores…</p></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn primary" id="assign-btn" disabled onclick="hostAssignRoles()">Asignar roles y comenzar misión</button>
+    </div>
+  </div>`);
+}
+async function refreshHostLobby(){
+  const roster = await getRoster(session.code);
+  const box = document.getElementById('roster-box');
+  const btn = document.getElementById('assign-btn');
+  if(!box) return;
+  if(roster.length===0){ box.innerHTML = '<p class="story-text">Esperando jugadores…</p>'; }
+  else {
+    box.innerHTML = `<p class="story-text">${roster.length} jugador(es) conectado(s):</p>
+    <div>${roster.map(p=>`<span class="player-chip"><span class="dot"></span>${p.name}</span>`).join('')}</div>`;
+  }
+  if(btn) btn.disabled = roster.length < 2;
+}
+async function hostAssignRoles(){
+  const roster = await getRoster(session.code);
+  const pool = [...ROLES];
+  // baraja
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const shuffledPlayers = [...roster];
+  for(let i=shuffledPlayers.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [shuffledPlayers[i],shuffledPlayers[j]]=[shuffledPlayers[j],shuffledPlayers[i]]; }
+  for(let i=0;i<shuffledPlayers.length;i++){
+    const roleObj = pool[i % pool.length];
+    const p = shuffledPlayers[i];
+    p.role = roleObj.id;
+    await setPlayer(session.code, p.id, p);
+  }
+  const st = await getState(session.code);
+  st.phase='story'; st.missionIndex=0; st.rolesAssigned=true;
+  await setState(session.code, st);
+  renderHostGame();
+}
+
+function renderHostGame(){
+  discussionInterval && clearInterval(discussionInterval);
+  render(`<div id="host-game"></div>`);
+  drawHostGame();
+}
+async function drawHostGame(){
+  const st = await getState(session.code);
+  const box = document.getElementById('host-game');
+  if(!box) return;
+  if(st.phase==='end'){ return drawHostEnd(st); }
+  const mission = MISSIONS[st.missionIndex];
+  const forced = checkForcedSacrifice(st.resources, st.flags);
+  if(forced) await setState(session.code, st);
+  if(checkGameOver(st.resources) && st.phase!=='end'){
+    st.phase='end'; st.endingId = computeEnding(st.resources, st.flags);
+    await setState(session.code, st);
+    return drawHostEnd(st);
+  }
+
+  let body = '';
+  if(st.phase==='story'){
+    body = `
+      <div class="panel">
+        <div class="eyebrow">${mission.tag}</div>
+        <h1 class="title">${mission.title}</h1>
+        ${chronoDial(st.resources)}
+        ${gaugesHTML(st.resources)}
+        ${artFrame(mission.era, 'Escena')}
+        <p class="story-text">${mission.story}</p>
+        <p class="story-text" style="color:var(--brass)">Cada jugador ya tiene su rol e información secreta en su celular. Discutan en persona durante ~5 minutos y luego inicien la votación.</p>
+        <button class="btn primary" onclick="hostStartVoting()">Iniciar votación (5 min)</button>
+      </div>`;
+  } else if(st.phase==='voting'){
+    const remaining = Math.max(0, st.discussionEnd - Date.now());
+    const pct = clamp(remaining/(5*60*1000)*100,0,100);
+    const roster = await getRoster(session.code);
+    const votes = {};
+    roster.forEach(p=>{ if(p.votes && p.votes[st.missionIndex]) votes[p.votes[st.missionIndex]] = (votes[p.votes[st.missionIndex]]||0)+1; });
+    body = `
+      <div class="panel">
+        <div class="eyebrow">${mission.tag} · Votación en curso</div>
+        <h1 class="title">${mission.title}</h1>
+        <div class="timer-bar"><div style="width:${pct}%"></div></div>
+        <p class="mono" style="color:var(--violet)">${Math.ceil(remaining/1000)}s restantes · ${roster.filter(p=>p.votes&&p.votes[st.missionIndex]).length}/${roster.length} votaron</p>
+        ${artFrame(mission.era,'Escena')}
+        <p class="story-text">${mission.story}</p>
+        <div class="options">
+          ${mission.options.map(o=>`<div class="option"><div class="opt-id">Opción ${o.id}</div><div class="opt-label">${o.label}</div>
+          <div class="opt-desc">${o.desc}</div><div class="vote-tally">${votes[o.id]||0} voto(s)</div></div>`).join('')}
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" onclick="hostResolve()">Resolver decisión ahora</button>
+        </div>
+      </div>`;
+  } else if(st.phase==='results'){
+    const out = st.lastOutcome;
+    body = `
+      <div class="panel">
+        <div class="eyebrow">${mission.tag} · Resultado</div>
+        <h1 class="title">Opción elegida: ${out.optionLabel}</h1>
+        ${artFrame(mission.era,'Consecuencia')}
+        <p class="story-text">${out.narrative}</p>
+        <div>${deltaBadges(out.effect)}</div>
+        ${out.event ? `<div class="log-entry" style="margin-top:14px;border-left-color:var(--red)"><b>Evento inesperado — ${out.event.name}:</b> ${out.event.desc}<br>${deltaBadges(out.event.effect)}</div>` : ''}
+        ${out.forced ? `<div class="log-entry" style="border-left-color:var(--teal)"><b>El Médico interviene:</b> un miembro del equipo estuvo a punto de sucumbir y fue estabilizado a tiempo.</div>`:''}
+        ${gaugesHTML(st.resources)}
+        <button class="btn primary" style="margin-top:12px" onclick="hostNext()">${st.missionIndex>=MISSIONS.length-1?'Ver desenlace final':'Siguiente misión'}</button>
+      </div>`;
+  }
+  box.innerHTML = body;
+}
+
+async function hostStartVoting(){
+  const st = await getState(session.code);
+  st.phase='voting'; st.discussionEnd = Date.now() + 5*60*1000;
+  await setState(session.code, st);
+  discussionInterval = setInterval(async()=>{ await drawHostGame(); }, 1000);
+}
+
+async function hostResolve(){
+  discussionInterval && clearInterval(discussionInterval);
+  const st = await getState(session.code);
+  const mission = MISSIONS[st.missionIndex];
+  const roster = await getRoster(session.code);
+  const votes = {};
+  roster.forEach(p=>{ const v = p.votes && p.votes[st.missionIndex]; if(v) votes[v]=(votes[v]||0)+1; });
+  let winnerId = null, max=-1, tie=false;
+  Object.keys(votes).forEach(k=>{ if(votes[k]>max){max=votes[k]; winnerId=k; tie=false;} else if(votes[k]===max){tie=true;} });
+  if(!winnerId) winnerId = mission.options[0].id;
+  if(tie){
+    // El Capitán rompe el empate: elegimos al azar entre las opciones empatadas como aproximación en pantalla
+    const tied = Object.keys(votes).filter(k=>votes[k]===max);
+    winnerId = tied[Math.floor(Math.random()*tied.length)];
+  }
+  const option = mission.options.find(o=>o.id===winnerId) || mission.options[0];
+
+  let effect = option.effect || {};
+  let narrative = option.desc;
+  if(option.chance!==undefined){
+    const success = Math.random() < option.chance;
+    effect = success ? option.successEffect : option.failEffect;
+    narrative = (success ? 'El equipo tiene éxito. ' : 'El intento fracasa. ') + option.desc;
+  }
+  if(option.wildcard){
+    const goingWell = st.resources.integridad >= 50;
+    effect = goingWell ? {integridad:20} : {integridad:-20};
+    narrative = goingWell ? 'El Dr. Kron parece reconocer al equipo: coopera para estabilizar la línea temporal.' : 'El Dr. Kron ya no es del todo humano: su ayuda desestabiliza aún más el tiempo.';
+  }
+
+  let newResources = applyEffect(st.resources, effect);
+  const flags = {...st.flags};
+  if(option.flag) flags[option.flag] = true;
+
+  // evento aleatorio 30%
+  let event = null;
+  if(Math.random() < 0.30){
+    event = EVENTS[Math.floor(Math.random()*EVENTS.length)];
+    newResources = applyEffect(newResources, event.effect);
+  }
+
+  // gancho especial: si rodearon al T-Rex en misión 1, en la misión 6 aparece de nuevo (se resuelve narrativamente aquí como bifurcación simple)
+  if(mission.id===6 && flags.rodeoTRex && Math.random()<0.5){
+    flags.dinoSurvive = true;
+    narrative += ' El T-Rex de la Era Jurásica reaparece brevemente al cruzar una fisura temporal — el equipo decide, una vez más, dejarlo en paz.';
+  }
+
+  const forced = checkForcedSacrifice(newResources, flags);
+
+  const outcome = { optionLabel: option.label, effect, event, narrative, forced };
+  const st2 = { ...st, resources:newResources, flags, phase:'results', lastOutcome: outcome,
+    log:[...st.log, {mission:mission.title, choice:option.label}] };
+  await setState(session.code, st2);
+  await drawHostGame();
+}
+
+async function hostNext(){
+  const st = await getState(session.code);
+  if(checkGameOver(st.resources) || st.missionIndex >= MISSIONS.length-1){
+    st.phase='end'; st.endingId = computeEnding(st.resources, st.flags);
+  } else {
+    st.missionIndex += 1; st.phase='story';
+  }
+  await setState(session.code, st);
+  await drawHostGame();
+}
+
+function drawHostEnd(st){
+  const ending = ENDINGS[st.endingId] || ENDINGS.catastrofico;
+  const box = document.getElementById('host-game');
+  box.innerHTML = `
+  <div class="panel">
+    <div class="ending-badge">Desenlace</div>
+    <h1 class="title">${ending.title}</h1>
+    ${artFrame(st.endingId==='catastrofico' ? 'colapso' : 'final', 'Final')}
+    <p class="story-text">${ending.desc}</p>
+    ${gaugesHTML(st.resources)}
+    <h3 style="margin-top:24px;color:var(--brass)">Bitácora de decisiones</h3>
+    ${st.log.map(l=>`<div class="log-entry"><b>${l.mission}:</b> ${l.choice}</div>`).join('')}
+    <h3 style="margin-top:24px;color:var(--brass)">Reflexión de equipo</h3>
+    <ul class="reflection story-text">
+      <li>¿Quién lideró la mayoría de las decisiones? ¿Cómo se sintió el resto del equipo con eso?</li>
+      <li>¿Se escucharon todas las opiniones antes de votar, incluida la de quienes tenían información secreta?</li>
+      <li>¿Qué información importante se ignoró o llegó demasiado tarde a la discusión?</li>
+      <li>¿Qué sesgos (prisa, jerarquía, exceso de confianza) influyeron en las decisiones del equipo?</li>
+    </ul>
+  </div>`;
+}
+
+function startHostPolling(){
+  pollHandle && clearInterval(pollHandle);
+  pollHandle = setInterval(async()=>{
+    if(document.getElementById('roster-box')) await refreshHostLobby();
+  }, 2000);
+}
+
+/* ============ PLAYER FLOW ============ */
+function goPlayerSetup(){
+  render(`
+  <div class="panel">
+    <div class="eyebrow">Unirse a la misión</div>
+    <h1 class="title">Tu dispositivo</h1>
+    <p class="story-text">Ingresa el código que te dio el anfitrión y tu nombre.</p>
+    <div style="margin:14px 0"><input type="text" id="pcode" placeholder="CÓDIGO" maxlength="4" style="text-transform:uppercase"></div>
+    <div style="margin:14px 0"><input type="text" id="pname" placeholder="Tu nombre" maxlength="20"></div>
+    <button class="btn primary block" onclick="playerJoin()">Unirme</button>
+  </div>`);
+}
+async function playerJoin(){
+  const code = document.getElementById('pcode').value.trim().toUpperCase();
+  const name = document.getElementById('pname').value.trim();
+  if(!code || !name) return;
+  const st = await getState(code);
+  session = {code, isHost:false, playerId:uid(), playerName:name, role:null};
+  await setPlayer(code, session.playerId, {id:session.playerId, name, role:null, votes:{}});
+  renderPlayerWaiting();
+  pollHandle && clearInterval(pollHandle);
+  pollHandle = setInterval(pollPlayer, 2000);
+}
+function renderPlayerWaiting(){
+  render(`
+  <div class="panel">
+    <div class="eyebrow">Conectado a la sala ${session.code}</div>
+    <h1 class="title">¡Listo, ${session.playerName}!</h1>
+    <p class="story-text">Esperando a que el anfitrión asigne los roles y comience la misión…</p>
+  </div>`);
+}
+async function pollPlayer(){
+  const me = await getPlayer(session.code, session.playerId);
+  const st = await getState(session.code);
+  if(!me) return;
+  if(!me.role){ return; }
+  session.role = me.role;
+  if(st.phase==='end'){ return renderPlayerEnd(st); }
+  const mission = MISSIONS[st.missionIndex];
+  if(st.phase==='story'){ renderPlayerRole(mission); }
+  else if(st.phase==='voting'){ renderPlayerVoting(mission, me, st); }
+  else if(st.phase==='results'){ renderPlayerResults(mission, st); }
+}
+
+let roleRevealed = false;
+function renderPlayerRole(mission){
+  const role = ROLES.find(r=>r.id===session.role);
+  render(`
+  <div class="panel">
+    <div class="eyebrow">${mission.title}</div>
+    <div class="role-card" onclick="toggleRole()">
+      <div class="icon">${role.icon}</div>
+      <h2>${role.name}</h2>
+      <div class="hint">Toca la tarjeta para ver / ocultar tu información secreta</div>
+      <div class="role-secret ${roleRevealed?'show':''}" id="secretbox">
+        <div class="lbl">Información exclusiva</div><div>${role.info}</div>
+        <div class="lbl">Objetivo oculto</div><div>${role.objective}</div>
+      </div>
+    </div>
+    <p class="story-text" style="margin-top:18px">Discutan con el equipo mirando la pantalla principal. Cuando el anfitrión abra la votación, aparecerán aquí las opciones.</p>
+  </div>`);
+}
+function toggleRole(){ roleRevealed = !roleRevealed; const b = document.getElementById('secretbox'); if(b) b.classList.toggle('show'); }
+
+function renderPlayerVoting(mission, me, st){
+  const myVote = me.votes && me.votes[st.missionIndex];
+  render(`
+  <div class="panel">
+    <div class="eyebrow">${mission.title} · Vota tu opción</div>
+    <h1 class="title">¿Qué hace el equipo?</h1>
+    <div class="options">
+      ${mission.options.map(o=>`
+        <div class="option ${myVote===o.id?'selected':''}" onclick="playerVote('${o.id}')">
+          <div class="opt-id">Opción ${o.id}</div><div class="opt-label">${o.label}</div><div class="opt-desc">${o.desc}</div>
+        </div>`).join('')}
+    </div>
+    <p class="story-text" style="margin-top:14px;color:var(--teal)">${myVote? 'Voto registrado: '+myVote+'. Puedes cambiarlo mientras dure la votación.' : 'Toca una opción para votar.'}</p>
+  </div>`);
+}
+async function playerVote(optId){
+  const me = await getPlayer(session.code, session.playerId);
+  me.votes = me.votes || {};
+  const st = await getState(session.code);
+  me.votes[st.missionIndex] = optId;
+  await setPlayer(session.code, session.playerId, me);
+  await pollPlayer();
+}
+function renderPlayerResults(mission, st){
+  const out = st.lastOutcome;
+  render(`
+  <div class="panel">
+    <div class="eyebrow">${mission.title} · Resultado</div>
+    <h1 class="title">${out.optionLabel}</h1>
+    <p class="story-text">${out.narrative}</p>
+    <div>${deltaBadges(out.effect)}</div>
+    ${out.event? `<p class="story-text" style="color:var(--red)">Evento: ${out.event.name} — ${out.event.desc}</p>`:''}
+    <p class="story-text" style="margin-top:14px">Mira la pantalla principal para la siguiente misión.</p>
+  </div>`);
+}
+function renderPlayerEnd(st){
+  const ending = ENDINGS[st.endingId] || ENDINGS.catastrofico;
+  render(`
+  <div class="panel">
+    <div class="ending-badge">Desenlace</div>
+    <h1 class="title">${ending.title}</h1>
+    <p class="story-text">${ending.desc}</p>
+    <p class="story-text" style="color:var(--brass)">Revisen juntos la reflexión final en la pantalla principal.</p>
+  </div>`);
+}
+
+/* ---------- arranque ---------- */
+viewLanding();
+</script>
+</body>
+</html>
