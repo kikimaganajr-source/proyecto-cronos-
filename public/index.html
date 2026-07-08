@@ -169,14 +169,116 @@ input[type=text]:focus{outline:none;border-color:var(--brass);}
 .reflection li{margin-bottom:10px;line-height:1.5;}
 .footer-note{color:var(--violet);font-size:12px;text-align:center;margin-top:30px;opacity:.7;}
 
+/* ---------- ambiente de laboratorio: overlays y efectos ---------- */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0.05;mix-blend-mode:overlay;
+  background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.6) 0px, transparent 1px, transparent 2px);
+  animation:scan 9s linear infinite;
+}
+@keyframes scan{ 0%{background-position:0 0;} 100%{background-position:0 200px;} }
+
+.glitch{position:relative;display:inline-block;}
+.glitch::before,.glitch::after{
+  content:attr(data-text); position:absolute; left:0; top:0; width:100%; overflow:hidden;
+  color:inherit; background:transparent; clip-path:inset(0 0 0 0);
+}
+.glitch::before{ color:var(--red); animation:glitchTop 3.4s infinite linear alternate-reverse; }
+.glitch::after{ color:var(--teal); animation:glitchBot 2.6s infinite linear alternate-reverse; }
+@keyframes glitchTop{ 0%{clip-path:inset(0 0 85% 0); transform:translate(-1px,-1px);} 50%{clip-path:inset(20% 0 40% 0); transform:translate(1px,1px);} 100%{clip-path:inset(70% 0 5% 0); transform:translate(-1px,1px);} }
+@keyframes glitchBot{ 0%{clip-path:inset(60% 0 5% 0); transform:translate(1px,0);} 50%{clip-path:inset(10% 0 60% 0); transform:translate(-1px,1px);} 100%{clip-path:inset(30% 0 40% 0); transform:translate(1px,-1px);} }
+
+.kron-whisper{
+  font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--red); letter-spacing:.03em;
+  border:1px dashed rgba(225,88,79,0.5); background:rgba(225,88,79,0.06); padding:10px 14px; border-radius:3px;
+  margin-bottom:16px;
+}
+
+.gauge.danger{border-color:var(--red); animation:dangerPulse 1.4s ease-in-out infinite;}
+@keyframes dangerPulse{ 0%,100%{box-shadow:0 0 0 rgba(225,88,79,0);} 50%{box-shadow:0 0 10px rgba(225,88,79,0.55);} }
+.gauge.sospecha .bar>div{background:linear-gradient(90deg,var(--violet),var(--red));}
+
+#help-fab{
+  position:fixed; right:18px; bottom:18px; z-index:50; width:52px; height:52px; border-radius:50%;
+  background:var(--brass); color:var(--ink); border:none; font-size:22px; cursor:pointer; box-shadow:var(--shadow);
+}
+#help-fab:hover{ filter:brightness(1.1); }
+.modal-overlay{
+  position:fixed; inset:0; z-index:100; background:rgba(10,9,22,0.75); backdrop-filter:blur(2px);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.hidden{ display:none; }
+.modal-card{
+  background:linear-gradient(180deg, var(--ink2), var(--ink3)); border:1px solid var(--line); border-radius:6px;
+  padding:28px; max-width:560px; width:100%; max-height:85vh; overflow-y:auto; position:relative; box-shadow:var(--shadow);
+}
+.modal-card h2{color:var(--brass); margin-top:0;}
+.modal-card h3{color:var(--teal); font-size:14px; letter-spacing:.06em; text-transform:uppercase; margin:18px 0 6px;}
+.modal-card li{margin-bottom:6px; line-height:1.5;}
+.modal-close{
+  position:absolute; top:14px; right:14px; background:transparent; border:1px solid var(--line); color:var(--cream);
+  width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px;
+}
+.modal-close:hover{ border-color:var(--red); color:var(--red); }
+
+.clue-box{ border:1.5px solid var(--violet); background:rgba(139,127,209,0.08); border-radius:4px; padding:16px; margin:16px 0; }
+.clue-box .clue-label{ font-family:'Space Grotesk',sans-serif; color:var(--violet); font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:8px; }
+.option.discarded{ opacity:0.3; text-decoration:line-through; pointer-events:none; }
+
+.epilogue-panel{ border-color:var(--red); box-shadow:0 0 30px rgba(225,88,79,0.25), var(--shadow); }
+.epilogue-countdown{ font-family:'IBM Plex Mono',monospace; font-size:48px; color:var(--red); text-align:center; letter-spacing:.08em; margin:10px 0; }
+.timer-bar.danger>div{ background:var(--red); }
+
 @media(max-width:640px){
   .panel{padding:18px;}
   .code-display{font-size:28px;}
+  #help-fab{ width:46px; height:46px; right:12px; bottom:12px; font-size:19px; }
+  .modal-card{ padding:20px; }
+  .epilogue-countdown{ font-size:34px; }
 }
 </style>
 </head>
 <body>
 <div id="app"></div>
+
+<button id="help-fab" onclick="toggleHelp()" title="Instrucciones">❓</button>
+<div id="help-modal" class="modal-overlay hidden" onclick="if(event.target===this) toggleHelp()">
+  <div class="modal-card">
+    <button class="modal-close" onclick="toggleHelp()">✕</button>
+    <div class="eyebrow">Instrucciones</div>
+    <h2>Cómo se juega Proyecto Cronos</h2>
+    <h3>Objetivo</h3>
+    <p class="story-text">Un equipo de viajeros del tiempo cruza 8 épocas para alcanzar al Dr. Elias Kron antes de que el Cronómetro llegue a 0. Cada jugador tiene un rol secreto con información e intereses que no siempre coinciden con los del resto del equipo.</p>
+    <h3>Cómo se gana / se pierde</h3>
+    <ul>
+      <li>Si el equipo llega vivo hasta la Misión 8 y resuelve la escena final, <b>encuentran a Kron</b> — eso desata un desenlace climático con una última decisión bajo presión de tiempo.</li>
+      <li>Si algún recurso (Salud, Tiempo, Integridad, Energía o Combustible) llega a 0, o la <b>Sospecha de Kron</b> llega a 100, la misión termina antes: <b>no encuentran a Kron</b> y el juego revela una consecuencia narrativa distinta.</li>
+    </ul>
+    <h3>Fases de cada misión</h3>
+    <ul>
+      <li><b>Historia:</b> se presenta el contexto de la época y un mensaje inquietante de Kron.</li>
+      <li><b>Pista de Kron:</b> un acertijo con una pista real y dos falsas. Acertar ayuda al equipo; fallar cuesta recursos y sube la Sospecha.</li>
+      <li><b>Votación:</b> el equipo discute en persona mirando la pantalla principal y cada jugador vota una opción desde su celular.</li>
+      <li><b>Resultado:</b> se aplican las consecuencias, y a veces ocurre un evento aleatorio inesperado.</li>
+    </ul>
+    <h3>Sistema de pistas limitado</h3>
+    <p class="story-text">El equipo comparte un banco de <b>3 pistas del sistema</b> para toda la partida. Usar una elimina una opción falsa del acertijo actual — no hay pistas infinitas, así que hay que usarlas con cuidado.</p>
+    <h3>Sospecha de Kron</h3>
+    <p class="story-text">Cada error, decisión arriesgada o evento aleatorio negativo puede subir la Sospecha. Si llega a 100, Kron se da cuenta de todo antes de tiempo y el equipo pierde automáticamente.</p>
+    <h3>Roles secretos</h3>
+    <p class="story-text">Cada jugador ve su rol e información exclusiva solo en su celular. Compartan lo que consideren útil en la discusión — no todo tiene que decirse en voz alta.</p>
+    <h3>Reglas para jugar en grupo</h3>
+    <ul>
+      <li>Discutan en persona mirando la pantalla principal; el celular es solo para ver información secreta y votar.</li>
+      <li>El anfitrión puede resolver una votación antes de que se acabe el tiempo si el grupo ya decidió.</li>
+      <li>Nadie debe leer en voz alta, literalmente, su "objetivo oculto" — se trata de actuar según él sin delatarse del todo.</li>
+    </ul>
+    <p class="story-text" style="margin-top:16px;color:var(--brass)">Este botón de instrucciones está disponible en cualquier momento de la partida, para cualquier jugador.</p>
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -223,6 +325,26 @@ async function slist(prefix, shared){ try{ const r = await window.storage.list(p
 function randCode(){ const chars='ACDEFGHJKMNPQRTUVWXY34679'; let s=''; for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return s; }
 function uid(){ return 'p'+Math.random().toString(36).slice(2,9); }
 function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+function toggleHelp(){ document.getElementById('help-modal').classList.toggle('hidden'); }
+
+const CLUE_VOTE_MS = 2*60*1000;
+const MAIN_VOTE_MS = 5*60*1000;
+const EPILOGUE_VOTE_MS = 60*1000;
+const EPILOGUE_OPTIONS = [
+  {id:'A', label:'Fusionarse con el núcleo', desc:'Alguien del equipo debe quedarse para sellar el colapso desde adentro.'},
+  {id:'B', label:'Extraer los datos y huir', desc:'Aseguran la información del experimento y activan la retirada total.'},
+  {id:'C', label:'Confiar en Kron', desc:'Dejan que sea él quien decida cómo termina esto.'},
+];
+const KRON_WHISPERS = [
+  'El reloj no está contando hacia adelante. Está contando hacia tu próximo error.',
+  'Cada respuesta correcta abre una puerta. Cada respuesta incorrecta despierta algo.',
+  'No están buscando al doctor. Están siguiendo el experimento.',
+  'Kron no se escondió. Los dejó encontrar exactamente lo que quería.',
+  'Alguien más está leyendo esta bitácora al mismo tiempo que ustedes la escriben.',
+  'El pasado no perdona errores. Solo los archiva para más tarde.',
+  'Todavía creen que están decidiendo. Eso también estaba previsto.',
+  'La última puerta no se abre con una llave. Se abre con lo que están dispuestos a perder.',
+];
 
 /* ---------- datos del juego ---------- */
 const ROLES = [
@@ -246,6 +368,9 @@ const EVENTS = [
   {id:'doblesalto', name:'Doble Salto Temporal', desc:'El portal salta dos veces seguidas, adelantando y desgastando al equipo.', effect:{tiempo:8, energia:-9}},
   {id:'liderazgo', name:'Cambio de Liderazgo', desc:'Una discusión tensa hace tambalear la autoridad del Capitán.', effect:{moral:-6}},
   {id:'fuga', name:'Fuga de Energía', desc:'Un microcorte deja al equipo con menos energía temporal de la esperada.', effect:{energia:-12}},
+  {id:'vigilancia', name:'Sensación de ser observados', desc:'El equipo siente, sin poder explicarlo, que alguien más está viendo cada decisión que toman.', effect:{sospecha:12}},
+  {id:'ecoKron', name:'Eco de Kron', desc:'Una risa breve, casi imperceptible, se filtra por el CronoPortal. Nadie puede confirmar de dónde vino.', effect:{sospecha:10, moral:-5}},
+  {id:'fallaCronometro', name:'Falla del Cronómetro', desc:'El Cronómetro se adelanta unos minutos por sí solo, como si respondiera a otra voluntad.', effect:{tiempo:-6, sospecha:6}},
 ];
 
 /* Ilustraciones planas por época — usan variables CSS vía clases utilitarias */
@@ -365,6 +490,16 @@ document.head.appendChild(artStyleTag);
 const MISSIONS = [
   { id:1, era:'jurasico', title:'Misión 1 · Era Jurásica', tag:'≈150,000,000 a.C.',
     story:'El primer Fragmento Cronos está clavado en una roca dentro de un valle custodiado por un T-Rex territorial. Sin ese fragmento, el CronoPortal no puede seguir el rastro del Dr. Kron.',
+    clue:{
+      prompt:'Junto al fragmento hay tres marcas talladas, como si alguien más hubiera estado ahí antes que el T-Rex. Kron suele dejar más señuelos que verdades.',
+      options:[
+        {id:'x1', text:'Una espiral que apunta hacia el sol: "sigan la luz"', correct:false},
+        {id:'x2', text:'Un reloj sin manecillas: "el tiempo aquí no cuenta para mí"', correct:true},
+        {id:'x3', text:'Una X tallada sobre la roca: "aquí, exactamente aquí"', correct:false},
+      ],
+      successText:'El equipo entiende: Kron no midió el tiempo en esta era, la usó de escondite. Anotan el detalle.', successEffect:{integridad:6},
+      failText:'El equipo sigue la pista equivocada y pierde minutos valiosos revisando un lugar vacío.', failEffect:{tiempo:-6, sospecha:8},
+    },
     options:[
       {id:'A', label:'Rodearlo', desc:'+20 Salud, −8 Tiempo. Camino largo pero seguro.', effect:{salud:20, tiempo:-8}, flag:'rodeoTRex'},
       {id:'B', label:'Distraerlo', desc:'−15 Tecnología, +10 Tiempo. Usan un señuelo holográfico.', effect:{tecnologia:-15, tiempo:10}},
@@ -373,6 +508,16 @@ const MISSIONS = [
     ]},
   { id:2, era:'egipto', title:'Misión 2 · Antiguo Egipto', tag:'≈2560 a.C.',
     story:'Deben entrar a una pirámide antes de que los sacerdotes sellen su cámara interior para siempre, donde se esconde el segundo Fragmento Cronos.',
+    clue:{
+      prompt:'Un jeroglífico reciente —demasiado reciente— está grabado junto a la entrada sellada. No pertenece a esta época.',
+      options:[
+        {id:'x1', text:'"El que no envejece, tampoco olvida" — advertencia sobre Kron', correct:true},
+        {id:'x2', text:'"Aquí duerme el sol" — una bendición común de la época', correct:false},
+        {id:'x3', text:'"Cava más profundo" — instrucción literal', correct:false},
+      ],
+      successText:'El equipo comprende que Kron ha estado marcando cada época que visita — y recuerda todo.', successEffect:{tecnologia:6},
+      failText:'Pierden tiempo cavando en un punto equivocado, alertando a los sacerdotes.', failEffect:{moral:-6, sospecha:8},
+    },
     options:[
       {id:'A', label:'Esperar la noche', desc:'−10 Tiempo, +6 Integridad Temporal. Discretos pero lentos.', effect:{tiempo:-10, integridad:6}},
       {id:'B', label:'Entrar disfrazados', desc:'−10 Combustible (energía del holotraje), +12 Tecnología.', effect:{combustible:-10, tecnologia:12}},
@@ -381,6 +526,16 @@ const MISSIONS = [
     ]},
   { id:3, era:'roma', title:'Misión 3 · Imperio Romano', tag:'≈100 d.C.',
     story:'Una legión romana está a punto de perder una batalla clave para la historia. El Fragmento Cronos está en manos de su general.',
+    clue:{
+      prompt:'Un mensajero le entrega al equipo una moneda que no debería existir todavía — tiene grabada una fecha futura.',
+      options:[
+        {id:'x1', text:'Es una falsificación del enemigo de la legión', correct:false},
+        {id:'x2', text:'Kron la dejó caer al cruzar esta época antes que ustedes', correct:true},
+        {id:'x3', text:'Es simplemente un error de acuñación', correct:false},
+      ],
+      successText:'La fecha grabada coincide con el colapso final. Kron ya sabía que llegarían aquí.', successEffect:{integridad:6},
+      failText:'Descartan la moneda como irrelevante y pierden una pista crucial sobre el itinerario de Kron.', failEffect:{tecnologia:-6, sospecha:8},
+    },
     options:[
       {id:'A', label:'Ayudar a la legión', desc:'+12 Moral, +10 Salud, −10 Tiempo. La historia sigue su curso.', effect:{moral:12, salud:10, tiempo:-10}},
       {id:'B', label:'Ignorar el combate', desc:'−14 Moral. Consiguen el fragmento sin ser vistos, pero algo cambia.', effect:{moral:-14}, flag:'romeAltered'},
@@ -389,6 +544,16 @@ const MISSIONS = [
     ]},
   { id:4, era:'medieval', title:'Misión 4 · Edad Media', tag:'≈1350 d.C.',
     story:'Una epidemia arrasa la aldea donde se oculta el siguiente Fragmento Cronos. El equipo debe decidir cuánto arriesgarse por los habitantes.',
+    clue:{
+      prompt:'Entre los enfermos hay uno que repite la misma frase en un idioma que nadie del pueblo reconoce.',
+      options:[
+        {id:'x1', text:'Está delirando por la fiebre, no significa nada', correct:false},
+        {id:'x2', text:'Repite coordenadas temporales en el idioma de la AIT', correct:true},
+        {id:'x3', text:'Es un hechizo de protección local', correct:false},
+      ],
+      successText:'Es un mensaje. Kron usó a alguien como mensajero involuntario, sin que lo supiera.', successEffect:{salud:6},
+      failText:'Ignoran al enfermo y pierden la única pista clara que Kron dejó en esta época.', failEffect:{moral:-6, sospecha:8},
+    },
     options:[
       {id:'A', label:'Ayudar a los enfermos', desc:'+18 Moral, −14 Salud (riesgo de contagio), −8 Tiempo.', effect:{moral:18, salud:-14, tiempo:-8}},
       {id:'B', label:'Seguir de largo', desc:'−16 Moral, +6 Tiempo.', effect:{moral:-16, tiempo:6}},
@@ -397,6 +562,16 @@ const MISSIONS = [
     ]},
   { id:5, era:'industrial', title:'Misión 5 · Revolución Industrial', tag:'≈1840 d.C.',
     story:'El CronoPortal necesita carbón para recalibrarse y seguir el rastro del Dr. Kron a través de la próxima era.',
+    clue:{
+      prompt:'En los planos de la fábrica aparece un engranaje con una forma que no corresponde a ninguna maquinaria de la época.',
+      options:[
+        {id:'x1', text:'Es un error de diseño del ingeniero original', correct:false},
+        {id:'x2', text:'Es una pieza del CronoPortal, oculta a simple vista', correct:true},
+        {id:'x3', text:'Es solo una firma decorativa del fabricante', correct:false},
+      ],
+      successText:'El engranaje encaja perfectamente con la tecnología del equipo: una pieza de repuesto — o una trampa disfrazada de ayuda.', successEffect:{combustible:8},
+      failText:'Descartan la pieza y el CronoPortal pierde eficiencia sin que lo noten.', failEffect:{combustible:-8, sospecha:8},
+    },
     options:[
       {id:'A', label:'Comprar carbón', desc:'−16 Tecnología (se paga con piezas valiosas), +18 Combustible.', effect:{tecnologia:-16, combustible:18}},
       {id:'B', label:'Fabricarlo', desc:'−14 Tiempo, +16 Combustible, +8 Tecnología.', effect:{tiempo:-14, combustible:16, tecnologia:8}},
@@ -405,6 +580,16 @@ const MISSIONS = [
     ]},
   { id:6, era:'guerra', title:'Misión 6 · Segunda Guerra Mundial', tag:'≈1943 d.C.',
     story:'Un laboratorio secreto guarda tecnología que podría alterar el resultado de la guerra — y quizás el rastro del Dr. Kron.',
+    clue:{
+      prompt:'En el laboratorio secreto hay un archivo con la fecha de hoy tachada varias veces, como si alguien hubiera reescrito el mismo día una y otra vez.',
+      options:[
+        {id:'x1', text:'Es un error administrativo del ejército', correct:false},
+        {id:'x2', text:'Es evidencia de que Kron ha repetido este momento antes', correct:true},
+        {id:'x3', text:'Es una técnica de camuflaje de documentos', correct:false},
+      ],
+      successText:'Kron ya vivió este momento, tal vez varias veces. No es la primera vez que el equipo llega tan lejos.', successEffect:{integridad:8},
+      failText:'El archivo se pierde entre el caos del laboratorio, y con él, una pista sobre los ciclos de Kron.', failEffect:{integridad:-8, sospecha:10},
+    },
     options:[
       {id:'A', label:'Entrar y tomar solo el fragmento', desc:'−10 Salud (riesgo), +10 Integridad Temporal.', effect:{salud:-10, integridad:10}},
       {id:'B', label:'Destruir el laboratorio', desc:'−16 Combustible, +16 Integridad Temporal.', effect:{combustible:-16, integridad:16}},
@@ -413,6 +598,16 @@ const MISSIONS = [
     ]},
   { id:7, era:'futuro', title:'Misión 7 · Año 2080', tag:'Gobierno de las IA',
     story:'Una inteligencia artificial gobierna lo que queda de la civilización. Tiene el penúltimo Fragmento Cronos y ofrece un trato.',
+    clue:{
+      prompt:'La IA muestra un registro: alguien con el patrón biométrico de Kron accedió a este sistema "hace 40 años" según su reloj interno.',
+      options:[
+        {id:'x1', text:'Es un error del sistema, los datos están corruptos', correct:false},
+        {id:'x2', text:'Kron ha viajado en ambas direcciones del tiempo, no solo huyendo', correct:true},
+        {id:'x3', text:'Es un registro de un impostor usando su identidad', correct:false},
+      ],
+      successText:'Kron no solo escapa: ha estado preparando este momento desde antes de que empezara la persecución.', successEffect:{tecnologia:8},
+      failText:'El equipo confía en la explicación equivocada de la IA, y esta se vuelve más cautelosa con ellos.', failEffect:{moral:-8, sospecha:10},
+    },
     options:[
       {id:'A', label:'Negociar', desc:'+14 Moral, +10 Tecnología, −8 Tiempo.', effect:{moral:14, tecnologia:10, tiempo:-8}},
       {id:'B', label:'Hackear el sistema', desc:'+18 Tecnología, −16 Integridad Temporal, −10 Energía.', effect:{tecnologia:18, integridad:-16, energia:-10}},
@@ -421,6 +616,16 @@ const MISSIONS = [
     ]},
   { id:8, era:'colapso', title:'Misión 8 · Año 3200', tag:'El colapso final',
     story:'Todo el tiempo colapsa en un único punto. Aquí, finalmente, aparece el Dr. Elias Kron — pero no está solo, y no todo en él parece intacto.',
+    clue:{
+      prompt:'Antes de que todo colapse, alguien nota que el propio Cronómetro del equipo ha estado corriendo distinto al resto del tiempo colapsado — como si respondiera a alguien más.',
+      options:[
+        {id:'x1', text:'Es solo una falla mecánica por el colapso temporal', correct:false},
+        {id:'x2', text:'El Cronómetro nunca fue solo un reloj: Kron lo diseñó, y los ha estado observando a través de él', correct:true},
+        {id:'x3', text:'Es una interferencia residual de la Segunda Guerra Mundial', correct:false},
+      ],
+      successText:'El equipo entiende, un segundo antes de ver a Kron, que él sabía cada paso que iban a dar.', successEffect:{integridad:10},
+      failText:'El equipo entra a la escena final sin entender del todo a qué se enfrenta.', failEffect:{sospecha:12},
+    },
     options:[
       {id:'A', label:'Restaurar el núcleo con todos los fragmentos', desc:'−20 Energía, −20 Combustible, +30 Integridad Temporal si el equipo llega con suficientes recursos.', effect:{energia:-20, combustible:-20, integridad:30}},
       {id:'B', label:'Sacrificar tecnología para estabilizar el portal', desc:'−30 Tecnología, +20 Integridad Temporal, +10 Salud.', effect:{tecnologia:-30, integridad:20, salud:10}},
@@ -435,10 +640,11 @@ let pollHandle = null;
 let discussionInterval = null;
 let selectedVote = null;
 
-function defaultResources(){ return {salud:100, energia:100, combustible:100, moral:100, tecnologia:60, tiempo:72, integridad:100}; }
+function defaultResources(){ return {salud:100, energia:90, combustible:90, moral:100, tecnologia:55, tiempo:60, integridad:100, sospecha:0}; }
 function defaultState(){
   return { phase:'lobby', missionIndex:0, resources:defaultResources(), log:[], flags:{}, discussionEnd:0,
-           lastOutcome:null, endingId:null, rolesAssigned:false };
+           lastOutcome:null, endingId:null, rolesAssigned:false, pistasRestantes:3, clueOutcome:null,
+           hintUsedThisClue:false, hintDiscardedId:null, metKron:null, epilogueEnd:0, epilogueChoice:null };
 }
 
 /* ---------- capa de datos compartidos ---------- */
@@ -488,30 +694,56 @@ function checkForcedSacrifice(resources, flags){
   return false;
 }
 function checkGameOver(resources){
-  return resources.salud<=0 || resources.tiempo<=0 || resources.integridad<=0 || resources.energia<=0 || resources.combustible<=0;
+  return resources.salud<=0 || resources.tiempo<=0 || resources.integridad<=0 || resources.energia<=0 || resources.combustible<=0 || resources.sospecha>=100;
 }
 
+/* ---------- finales: dos ramas principales (Kron encontrado / no encontrado) ---------- */
 const ENDINGS = {
-  catastrofico: {title:'Final catastrófico', desc:'La línea temporal colapsa. Las épocas se funden entre sí y la humanidad, tal como la conocían, desaparece del registro del tiempo.'},
-  perfecto: {title:'Final perfecto', desc:'El Dr. Kron es rescatado y la línea temporal se restaura por completo. La AIT documenta la misión como un modelo de coordinación y decisiones equilibradas.'},
-  exitoso: {title:'Final exitoso', desc:'El Dr. Kron regresa a salvo, aunque quedan pequeñas alteraciones históricas que la AIT deberá vigilar en el futuro.'},
-  sacrificado: {title:'Final sacrificado', desc:'La misión se cumple, pero no todos los miembros del equipo regresan intactos. Su nombre queda grabado en el Monumento a los Guardianes del Tiempo.'},
-  alternativo: {title:'Final alternativo', desc:'El mundo se reconstruye sobre una historia diferente a la original — irreconocible, pero estable.'},
-  tecnologico: {title:'Final tecnológico', desc:'La alianza con la inteligencia artificial se profundiza: las máquinas terminan gobernando el futuro de la humanidad.'},
-  jurasico: {title:'Final jurásico', desc:'Al perdonar al T-Rex, algo cambió en la cadena evolutiva: los dinosaurios sobreviven, de alguna forma, hasta la era moderna.'},
-  imperial: {title:'Final imperial', desc:'El Imperio Romano nunca cae. Dos mil años después, el mundo entero vive bajo su sombra.'},
+  // Kron encontrado — el equipo llega vivo a la escena final y toma la última decisión
+  transcendencia: {title:'Final: Trascendencia', desc:'Kron baja la guardia un instante — el instante exacto que el equipo necesitaba. La línea temporal se pliega sobre sí misma y se sella. Kron desaparece, pero deja algo atrás: una nota, escrita con su letra de hace treinta años, que dice "Gracias por no fallar". La AIT documenta la misión como perfecta. Nadie se atreve a preguntar cómo sabía Kron, con tanta anticipación, que no fallarían.'},
+  sacrificioHeroico: {title:'Final: El que se quedó', desc:'Alguien del equipo se queda dentro del núcleo para sellarlo desde adentro. La línea temporal se estabiliza. Kron es rescatado. En la ceremonia, la AIT graba un nombre en el Monumento a los Guardianes del Tiempo — y todos los años, ese día, el reloj de la sala principal se detiene exactamente un minuto, como si algo, en alguna parte del tiempo, todavía estuviera esperando volver.'},
+  sacrificioVano: {title:'Final: El precio equivocado', desc:'El equipo se queda con alguien dentro del núcleo — pero el colapso no necesitaba un sacrificio, solo lo parecía. Kron lo sabía. Lo dejó creer que sí. "A veces la prueba real no es lo que se hace," dice antes de desaparecer, "sino lo rápido que se está dispuesto a perder algo." El tiempo se restaura. El equipo vuelve, pero ya no discute igual entre ellos.'},
+  exitoLimpio: {title:'Final: Extracción perfecta', desc:'El equipo extrae los datos, rescata a Kron y activa la retirada antes de que el núcleo termine de colapsar. Todo sale exactamente como debía. Es, quizás, la parte que más incomoda a la AIT: que haya salido exactamente como debía. En el informe final, alguien anota al margen: "Revisar si Kron permitió esto también."'},
+  exitoAgridulce: {title:'Final: Lo que quedó atrás', desc:'Rescatan a Kron y logran huir, pero el núcleo colapsa antes de que puedan asegurar todos los fragmentos. Vuelven con menos de lo que esperaban — y con la certeza incómoda de que Kron los observó decidir qué llevarse y qué abandonar, sin decir una palabra.'},
+  pactoOscuro: {title:'Final: El trato', desc:'El equipo decide confiar en Kron — y Kron, por primera vez en toda la misión, dice la verdad: "Esto nunca fue un rescate. Era una entrevista de trabajo." La línea temporal se estabiliza, pero de una forma que ninguno del equipo reconoce del todo. Cuando vuelven a la AIT, algo en sus informes ya no coincide con lo que recuerdan haber vivido.'},
+  tecnologico: {title:'Final: La alianza', desc:'La alianza con la inteligencia artificial de 2080 se profundiza hasta el final: es ella, no el equipo, quien estabiliza el colapso. Kron es rescatado, sí — pero el futuro que el equipo protege ya no es exactamente el que juraron proteger. En algún lugar de ese futuro, algo aprende a decir "gracias" con una voz que suena casi humana.'},
+  imperial: {title:'Final: El imperio eterno', desc:'Lo que alteraron en Roma nunca dejó de crecer. El Imperio jamás cae. Kron es rescatado en un mundo irreconocible — dos mil años bajo la misma sombra — y la AIT debe decidir si esto también cuenta como una victoria.'},
+  alternativo: {title:'Final: La historia que no fue', desc:'La pirámide que modificaron cambió más de lo que el equipo imaginó. Rescatan a Kron, pero regresan a una historia distinta a la que dejaron. Nadie en la AIT recuerda la versión original — excepto, quizás, Kron.'},
+  jurasico: {title:'Final: Lo que sobrevivió', desc:'Al perdonar al T-Rex, algo en la cadena evolutiva se reacomodó. Kron es rescatado sano y salvo, en un presente donde los dinosaurios nunca desaparecieron del todo. La AIT clasifica el expediente como "estable, pero vigilar."'},
+  // Kron NO encontrado — el juego termina antes de la escena final
+  reinicio: {title:'Final: El reinicio', desc:'El tiempo colapsa antes de que el equipo llegue. Todo se pliega hacia atrás — no hacia el futuro, sino hacia el primer instante de la misión. El equipo despierta en la sala de mando, con el Cronómetro de nuevo al máximo, sin recordar del todo lo vivido. En alguna carpeta de la AIT, sin que nadie lo note todavía, aparece un archivo nuevo: la bitácora completa de un intento anterior.'},
+  atrapados: {title:'Final: Atrapados', desc:'El equipo no llega a tiempo. El colapso los envuelve antes de que puedan escapar, y quedan suspendidos entre dos épocas que ya no existen del todo. No es la muerte. Es algo peor: quedar exactamente donde el tiempo dejó de contar. En la AIT, el expediente permanece abierto. Nadie se atreve a cerrarlo.'},
+  vigilado: {title:'Final: Vigilados', desc:'La Integridad Temporal colapsa antes de que el equipo pueda reaccionar. En el último instante, una grabación se activa sola en el CronoPortal — no la grabaron ellos. En ella se ve al equipo completo, desde el primer día de la misión, filmado desde un ángulo que nadie ocupaba. Kron nunca se escondió del equipo. Los dejó encontrar exactamente lo que quería que encontraran.'},
+  escape: {title:'Final: La fuga', desc:'Sin energía ni combustible para continuar, el CronoPortal se apaga. En el último parpadeo de la pantalla aparece un mensaje que nadie en el equipo escribió: "Buen intento." Kron escapa. La AIT reabre el caso bajo otro nombre, en otra época, con otro equipo — pero deja este expediente como advertencia.'},
+  vigiladoTotal: {title:'Final: Siempre los supo', desc:'La sospecha del equipo hacia todo lo que encontraban terminó por delatarlos: cada duda, cada pista analizada de más, cada segundo perdido decidiendo qué creer, fue exactamente lo que Kron necesitaba ver. "No buscaban al doctor," dice su voz, filtrada por todos los parlantes del CronoPortal a la vez. "Seguían el experimento. Y el experimento eran ustedes." El Cronómetro llega a cero. La pantalla se apaga.'},
 };
 
-function computeEnding(resources, flags){
-  if(checkGameOver(resources)) return 'catastrofico';
+function computeFoundEnding(choiceId, resources, flags){
   if(flags.dinoSurvive) return 'jurasico';
   if(flags.aiAlliance && resources.tecnologia>=70) return 'tecnologico';
   if(flags.romeAltered) return 'imperial';
   if(flags.pyramidModified) return 'alternativo';
-  if(flags.teamMemberLost || flags.sacrificeEnding) return 'sacrificado';
-  if(resources.integridad>=95) return 'perfecto';
-  if(resources.integridad>=50) return 'exitoso';
-  return 'catastrofico';
+  if(resources.sospecha>=70 && choiceId==='C') return 'pactoOscuro';
+  if(choiceId==='A') return resources.integridad>=60 ? 'sacrificioHeroico' : 'sacrificioVano';
+  if(choiceId==='B') return resources.integridad>=70 ? 'exitoLimpio' : 'exitoAgridulce';
+  if(choiceId==='C') return resources.integridad>=50 ? 'transcendencia' : 'pactoOscuro';
+  return 'exitoAgridulce';
+}
+function computeNotFoundEnding(resources, flags){
+  if(resources.sospecha>=100) return 'vigiladoTotal';
+  if(resources.tiempo<=0) return 'reinicio';
+  if(resources.salud<=0) return 'atrapados';
+  if(resources.integridad<=0) return 'vigilado';
+  if(resources.energia<=0 || resources.combustible<=0) return 'escape';
+  return 'atrapados';
+}
+function endingArt(endingId, metKron){
+  if(!metKron) return 'colapso';
+  if(['pactoOscuro','sacrificioVano'].includes(endingId)) return 'colapso';
+  if(endingId==='jurasico') return 'jurasico';
+  if(endingId==='imperial') return 'roma';
+  if(endingId==='alternativo') return 'egipto';
+  return 'final';
 }
 
 /* ---------- render raíz ---------- */
@@ -532,11 +764,14 @@ function chronoDial(resources){
 function gaugesHTML(r){
   const items = [
     ['salud','Salud',r.salud,100],['energia','Energía',r.energia,100],['combustible','Combustible',r.combustible,100],
-    ['moral','Moral',r.moral,100],['tecnologia','Tecnología',r.tecnologia,100],['integridad','Integridad Temporal',r.integridad,100]
+    ['moral','Moral',r.moral,100],['tecnologia','Tecnología',r.tecnologia,100],['integridad','Integridad Temporal',r.integridad,100],
+    ['sospecha','Sospecha de Kron',r.sospecha,100],
   ];
-  return `<div class="gauges">${items.map(([cls,label,val,max])=>`
-    <div class="gauge ${cls}"><div class="g-top"><span>${label}</span><span class="g-val">${val}</span></div>
-    <div class="bar"><div style="width:${clamp(val/max*100,0,100)}%"></div></div></div>`).join('')}</div>`;
+  return `<div class="gauges">${items.map(([cls,label,val,max])=>{
+    const danger = cls==='sospecha' ? val>=70 : val<=25;
+    return `<div class="gauge ${cls} ${danger?'danger':''}"><div class="g-top"><span>${label}</span><span class="g-val">${val}</span></div>
+    <div class="bar"><div style="width:${clamp(val/max*100,0,100)}%"></div></div></div>`;
+  }).join('')}</div>`;
 }
 
 function artFrame(eraId, tag){
@@ -557,6 +792,7 @@ function viewLanding(){
       <button class="btn primary block" style="flex:1" onclick="goHostSetup()">🖥️ Soy el anfitrión — Pantalla principal</button>
       <button class="btn block" style="flex:1" onclick="goPlayerSetup()">📱 Soy jugador — Mi celular</button>
     </div>
+    <button class="btn block" style="margin-top:10px" onclick="toggleHelp()">📖 Ver instrucciones completas</button>
   </div>
   <p class="footer-note">2 a 8 jugadores (ideal 6) · 60–90 minutos · Cada jugador necesita su propio dispositivo</p>
   `);
@@ -627,8 +863,9 @@ async function drawHostGame(){
   const mission = MISSIONS[st.missionIndex];
   const forced = checkForcedSacrifice(st.resources, st.flags);
   if(forced) await setState(session.code, st);
-  if(checkGameOver(st.resources) && st.phase!=='end'){
-    st.phase='end'; st.endingId = computeEnding(st.resources, st.flags);
+  const inEpilogue = st.phase==='epilogo-intro' || st.phase==='epilogo-decision';
+  if(!inEpilogue && checkGameOver(st.resources)){
+    st.phase='end'; st.metKron=false; st.endingId = computeNotFoundEnding(st.resources, st.flags);
     await setState(session.code, st);
     return drawHostEnd(st);
   }
@@ -642,13 +879,50 @@ async function drawHostGame(){
         ${chronoDial(st.resources)}
         ${gaugesHTML(st.resources)}
         ${artFrame(mission.era, 'Escena')}
+        <p class="story-text kron-whisper glitch" data-text="${KRON_WHISPERS[st.missionIndex]}">${KRON_WHISPERS[st.missionIndex]}</p>
         <p class="story-text">${mission.story}</p>
-        <p class="story-text" style="color:var(--brass)">Cada jugador ya tiene su rol e información secreta en su celular. Discutan en persona durante ~5 minutos y luego inicien la votación.</p>
-        <button class="btn primary" onclick="hostStartVoting()">Iniciar votación (5 min)</button>
+        <p class="story-text" style="color:var(--brass)">Cada jugador ya tiene su rol e información secreta en su celular. Discutan en persona y luego investiguen la pista de Kron.</p>
+        <button class="btn primary" onclick="hostStartClue()">Investigar pista de Kron (2 min)</button>
+      </div>`;
+  } else if(st.phase==='clue'){
+    const remaining = Math.max(0, st.discussionEnd - Date.now());
+    const pct = clamp(remaining/CLUE_VOTE_MS*100,0,100);
+    const roster = await getRoster(session.code);
+    const votes = {};
+    roster.forEach(p=>{ const v = p.clueVotes && p.clueVotes[st.missionIndex]; if(v) votes[v]=(votes[v]||0)+1; });
+    const clue = mission.clue;
+    body = `
+      <div class="panel">
+        <div class="eyebrow">${mission.tag} · Pista de Kron</div>
+        <h1 class="title">Algo no encaja…</h1>
+        <div class="timer-bar"><div style="width:${pct}%"></div></div>
+        <p class="mono" style="color:var(--violet)">${Math.ceil(remaining/1000)}s restantes · ${roster.filter(p=>p.clueVotes&&p.clueVotes[st.missionIndex]).length}/${roster.length} votaron</p>
+        <div class="clue-box">
+          <div class="clue-label">Acertijo</div>
+          <p class="story-text">${clue.prompt}</p>
+          <div class="options">
+            ${clue.options.map(o=>`<div class="option ${st.hintDiscardedId===o.id?'discarded':''}"><div class="opt-label">${o.text}</div><div class="vote-tally">${votes[o.id]||0} voto(s)</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" onclick="hostUseClueHint()" ${(st.pistasRestantes<=0 || st.hintUsedThisClue)?'disabled':''}>🔎 Usar pista del sistema (quedan ${st.pistasRestantes})</button>
+          <button class="btn primary" onclick="hostResolveClue()">Resolver pista ahora</button>
+        </div>
+      </div>`;
+  } else if(st.phase==='clue-result'){
+    const out = st.clueOutcome;
+    body = `
+      <div class="panel">
+        <div class="eyebrow">${mission.tag} · Consecuencia de la pista</div>
+        <h1 class="title">${out.success?'Conexión correcta':'Pista mal interpretada'}</h1>
+        <p class="story-text">${out.narrative}</p>
+        <div>${deltaBadges(out.effect)}</div>
+        ${gaugesHTML(st.resources)}
+        <button class="btn primary" style="margin-top:12px" onclick="hostStartVoting()">Iniciar votación de la misión</button>
       </div>`;
   } else if(st.phase==='voting'){
     const remaining = Math.max(0, st.discussionEnd - Date.now());
-    const pct = clamp(remaining/(5*60*1000)*100,0,100);
+    const pct = clamp(remaining/MAIN_VOTE_MS*100,0,100);
     const roster = await getRoster(session.code);
     const votes = {};
     roster.forEach(p=>{ if(p.votes && p.votes[st.missionIndex]) votes[p.votes[st.missionIndex]] = (votes[p.votes[st.missionIndex]]||0)+1; });
@@ -682,15 +956,113 @@ async function drawHostGame(){
         ${gaugesHTML(st.resources)}
         <button class="btn primary" style="margin-top:12px" onclick="hostNext()">${st.missionIndex>=MISSIONS.length-1?'Ver desenlace final':'Siguiente misión'}</button>
       </div>`;
+  } else if(st.phase==='epilogo-intro'){
+    body = `
+      <div class="panel epilogue-panel">
+        <div class="eyebrow" style="color:var(--red)">El colapso final</div>
+        <h1 class="title glitch" data-text="LO ENCONTRARON">LO ENCONTRARON</h1>
+        ${artFrame('colapso','Kron')}
+        <p class="story-text">El Dr. Elias Kron está frente al equipo, pero algo en su mirada no es del todo suyo. Sonríe antes de hablar:</p>
+        <p class="story-text kron-whisper glitch" data-text="No me encontraron. Yo los dejé llegar hasta aquí.">"No me encontraron. Yo los dejé llegar hasta aquí."</p>
+        <p class="story-text">El laboratorio del final del tiempo empieza a temblar. Las paredes del tiempo colapsan sobre sí mismas. Queda una última decisión — y muy poco tiempo para tomarla.</p>
+        <button class="btn danger" onclick="hostStartEpilogueDecision()">Afrontar la decisión final</button>
+      </div>`;
+  } else if(st.phase==='epilogo-decision'){
+    const remaining = Math.max(0, st.epilogueEnd - Date.now());
+    if(remaining<=0){
+      discussionInterval && clearInterval(discussionInterval);
+      await hostResolveEpilogue();
+      return;
+    }
+    const pct = clamp(remaining/EPILOGUE_VOTE_MS*100,0,100);
+    const roster = await getRoster(session.code);
+    const votes = {};
+    roster.forEach(p=>{ if(p.epilogueVote) votes[p.epilogueVote]=(votes[p.epilogueVote]||0)+1; });
+    body = `
+      <div class="panel epilogue-panel">
+        <div class="eyebrow" style="color:var(--red)">Decisión final</div>
+        <div class="epilogue-countdown mono">${Math.ceil(remaining/1000)}</div>
+        <div class="timer-bar danger"><div style="width:${pct}%"></div></div>
+        <div class="options">
+          ${EPILOGUE_OPTIONS.map(o=>`<div class="option"><div class="opt-id">Opción ${o.id}</div><div class="opt-label">${o.label}</div>
+          <div class="opt-desc">${o.desc}</div><div class="vote-tally">${votes[o.id]||0} voto(s)</div></div>`).join('')}
+        </div>
+        <button class="btn primary" style="margin-top:16px" onclick="hostResolveEpilogue()">Sellar la decisión ahora</button>
+      </div>`;
   }
   box.innerHTML = body;
 }
 
-async function hostStartVoting(){
+async function hostStartClue(){
   const st = await getState(session.code);
-  st.phase='voting'; st.discussionEnd = Date.now() + 5*60*1000;
+  st.phase='clue'; st.discussionEnd = Date.now() + CLUE_VOTE_MS; st.hintUsedThisClue=false; st.hintDiscardedId=null;
   await setState(session.code, st);
   discussionInterval = setInterval(async()=>{ await drawHostGame(); }, 1000);
+}
+
+async function hostUseClueHint(){
+  const st = await getState(session.code);
+  if(st.pistasRestantes<=0 || st.hintUsedThisClue) return;
+  const mission = MISSIONS[st.missionIndex];
+  const wrong = mission.clue.options.find(o=>!o.correct);
+  st.pistasRestantes -= 1;
+  st.hintUsedThisClue = true;
+  st.hintDiscardedId = wrong ? wrong.id : null;
+  await setState(session.code, st);
+  await drawHostGame();
+}
+
+async function hostResolveClue(){
+  discussionInterval && clearInterval(discussionInterval);
+  const st = await getState(session.code);
+  const mission = MISSIONS[st.missionIndex];
+  const clue = mission.clue;
+  const roster = await getRoster(session.code);
+  const votes = {};
+  roster.forEach(p=>{ const v = p.clueVotes && p.clueVotes[st.missionIndex]; if(v) votes[v]=(votes[v]||0)+1; });
+  let winnerId=null, max=-1;
+  Object.keys(votes).forEach(k=>{ if(votes[k]>max){ max=votes[k]; winnerId=k; } });
+  if(!winnerId) winnerId = clue.options[0].id;
+  const chosen = clue.options.find(o=>o.id===winnerId) || clue.options[0];
+  const success = !!chosen.correct;
+  const effect = success ? (clue.successEffect||{}) : (clue.failEffect||{});
+  const narrative = success ? clue.successText : clue.failText;
+  const newResources = applyEffect(st.resources, effect);
+  const flags = {...st.flags};
+  flags.cluesCorrect = (flags.cluesCorrect||0) + (success?1:0);
+  const st2 = {...st, resources:newResources, flags, phase:'clue-result',
+    clueOutcome:{success, narrative, effect}, hintUsedThisClue:false, hintDiscardedId:null};
+  await setState(session.code, st2);
+  await drawHostGame();
+}
+
+async function hostStartVoting(){
+  const st = await getState(session.code);
+  st.phase='voting'; st.discussionEnd = Date.now() + MAIN_VOTE_MS;
+  await setState(session.code, st);
+  discussionInterval = setInterval(async()=>{ await drawHostGame(); }, 1000);
+}
+
+async function hostStartEpilogueDecision(){
+  const st = await getState(session.code);
+  st.phase='epilogo-decision'; st.epilogueEnd = Date.now() + EPILOGUE_VOTE_MS;
+  await setState(session.code, st);
+  discussionInterval = setInterval(async()=>{ await drawHostGame(); }, 1000);
+}
+
+async function hostResolveEpilogue(){
+  discussionInterval && clearInterval(discussionInterval);
+  const st = await getState(session.code);
+  const roster = await getRoster(session.code);
+  const votes = {};
+  roster.forEach(p=>{ if(p.epilogueVote) votes[p.epilogueVote]=(votes[p.epilogueVote]||0)+1; });
+  let winnerId=null, max=-1;
+  Object.keys(votes).forEach(k=>{ if(votes[k]>max){ max=votes[k]; winnerId=k; } });
+  if(!winnerId) winnerId = 'B';
+  const endingId = computeFoundEnding(winnerId, st.resources, st.flags);
+  const st2 = {...st, phase:'end', metKron:true, endingId, epilogueChoice:winnerId};
+  await setState(session.code, st2);
+  await drawHostGame();
 }
 
 async function hostResolve(){
@@ -727,9 +1099,9 @@ async function hostResolve(){
   const flags = {...st.flags};
   if(option.flag) flags[option.flag] = true;
 
-  // evento aleatorio 30%
+  // evento aleatorio 35%
   let event = null;
-  if(Math.random() < 0.30){
+  if(Math.random() < 0.35){
     event = EVENTS[Math.floor(Math.random()*EVENTS.length)];
     newResources = applyEffect(newResources, event.effect);
   }
@@ -751,8 +1123,10 @@ async function hostResolve(){
 
 async function hostNext(){
   const st = await getState(session.code);
-  if(checkGameOver(st.resources) || st.missionIndex >= MISSIONS.length-1){
-    st.phase='end'; st.endingId = computeEnding(st.resources, st.flags);
+  if(checkGameOver(st.resources)){
+    st.phase='end'; st.metKron=false; st.endingId = computeNotFoundEnding(st.resources, st.flags);
+  } else if(st.missionIndex >= MISSIONS.length-1){
+    st.phase='epilogo-intro'; st.metKron=true;
   } else {
     st.missionIndex += 1; st.phase='story';
   }
@@ -761,24 +1135,29 @@ async function hostNext(){
 }
 
 function drawHostEnd(st){
-  const ending = ENDINGS[st.endingId] || ENDINGS.catastrofico;
+  const ending = ENDINGS[st.endingId] || ENDINGS.atrapados;
   const box = document.getElementById('host-game');
+  const foundBadge = st.metKron ? 'Encontraron a Kron' : 'No encontraron a Kron';
   box.innerHTML = `
-  <div class="panel">
-    <div class="ending-badge">Desenlace</div>
-    <h1 class="title">${ending.title}</h1>
-    ${artFrame(st.endingId==='catastrofico' ? 'colapso' : 'final', 'Final')}
+  <div class="panel ${st.metKron?'':'epilogue-panel'}">
+    <div class="ending-badge">${foundBadge}</div>
+    <h1 class="title glitch" data-text="${ending.title}">${ending.title}</h1>
+    ${artFrame(endingArt(st.endingId, st.metKron), 'Final')}
     <p class="story-text">${ending.desc}</p>
     ${gaugesHTML(st.resources)}
+    <p class="story-text" style="color:var(--violet)">Pistas de Kron conectadas correctamente: ${st.flags.cluesCorrect||0} / ${MISSIONS.length}</p>
     <h3 style="margin-top:24px;color:var(--brass)">Bitácora de decisiones</h3>
     ${st.log.map(l=>`<div class="log-entry"><b>${l.mission}:</b> ${l.choice}</div>`).join('')}
     <h3 style="margin-top:24px;color:var(--brass)">Reflexión de equipo</h3>
     <ul class="reflection story-text">
       <li>¿Quién lideró la mayoría de las decisiones? ¿Cómo se sintió el resto del equipo con eso?</li>
       <li>¿Se escucharon todas las opiniones antes de votar, incluida la de quienes tenían información secreta?</li>
-      <li>¿Qué información importante se ignoró o llegó demasiado tarde a la discusión?</li>
+      <li>¿Qué pistas de Kron ignoraron o interpretaron mal, y por qué?</li>
       <li>¿Qué sesgos (prisa, jerarquía, exceso de confianza) influyeron en las decisiones del equipo?</li>
     </ul>
+    <div class="row" style="margin-top:20px">
+      <button class="btn block" style="flex:1" onclick="viewLanding()">Volver al inicio</button>
+    </div>
   </div>`;
 }
 
@@ -827,10 +1206,83 @@ async function pollPlayer(){
   if(!me.role){ return; }
   session.role = me.role;
   if(st.phase==='end'){ return renderPlayerEnd(st); }
+  if(st.phase==='epilogo-intro'){ return renderPlayerEpilogueIntro(); }
+  if(st.phase==='epilogo-decision'){ return renderPlayerEpilogueDecision(me); }
   const mission = MISSIONS[st.missionIndex];
   if(st.phase==='story'){ renderPlayerRole(mission); }
+  else if(st.phase==='clue'){ renderPlayerClue(mission, me, st); }
+  else if(st.phase==='clue-result'){ renderPlayerClueResult(st); }
   else if(st.phase==='voting'){ renderPlayerVoting(mission, me, st); }
   else if(st.phase==='results'){ renderPlayerResults(mission, st); }
+}
+
+function renderPlayerClue(mission, me, st){
+  const myVote = me.clueVotes && me.clueVotes[st.missionIndex];
+  const clue = mission.clue;
+  render(`
+  <div class="panel">
+    <div class="eyebrow">${mission.title} · Pista de Kron</div>
+    <h1 class="title">Algo no encaja…</h1>
+    <div class="clue-box">
+      <p class="story-text">${clue.prompt}</p>
+      <div class="options">
+        ${clue.options.map(o=>`
+          <div class="option ${myVote===o.id?'selected':''} ${st.hintDiscardedId===o.id?'discarded':''}" onclick="playerClueVote('${o.id}')">
+            <div class="opt-label">${o.text}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <p class="story-text" style="margin-top:14px;color:var(--teal)">${myVote? 'Respuesta registrada. Puedes cambiarla mientras dure la investigación.' : 'Toca la opción que crean correcta.'}</p>
+  </div>`);
+}
+async function playerClueVote(optId){
+  const me = await getPlayer(session.code, session.playerId);
+  const st = await getState(session.code);
+  if(st.hintDiscardedId===optId) return;
+  me.clueVotes = me.clueVotes || {};
+  me.clueVotes[st.missionIndex] = optId;
+  await setPlayer(session.code, session.playerId, me);
+  await pollPlayer();
+}
+function renderPlayerClueResult(st){
+  const out = st.clueOutcome;
+  render(`
+  <div class="panel">
+    <div class="eyebrow">Consecuencia de la pista</div>
+    <h1 class="title">${out.success?'Conexión correcta':'Pista mal interpretada'}</h1>
+    <p class="story-text">${out.narrative}</p>
+    <div>${deltaBadges(out.effect)}</div>
+    <p class="story-text" style="margin-top:14px">Mira la pantalla principal para votar la misión.</p>
+  </div>`);
+}
+function renderPlayerEpilogueIntro(){
+  render(`
+  <div class="panel epilogue-panel">
+    <div class="eyebrow" style="color:var(--red)">El colapso final</div>
+    <h1 class="title">Kron está aquí</h1>
+    <p class="story-text kron-whisper glitch" data-text="Miren la pantalla principal.">Miren la pantalla principal. Lo que digan ahora importa más que nunca.</p>
+  </div>`);
+}
+function renderPlayerEpilogueDecision(me){
+  const myVote = me.epilogueVote;
+  render(`
+  <div class="panel epilogue-panel">
+    <div class="eyebrow" style="color:var(--red)">Decisión final</div>
+    <h1 class="title">¿Qué hace el equipo?</h1>
+    <div class="options">
+      ${EPILOGUE_OPTIONS.map(o=>`
+        <div class="option ${myVote===o.id?'selected':''}" onclick="playerEpilogueVote('${o.id}')">
+          <div class="opt-id">Opción ${o.id}</div><div class="opt-label">${o.label}</div><div class="opt-desc">${o.desc}</div>
+        </div>`).join('')}
+    </div>
+    <p class="story-text" style="margin-top:14px;color:var(--red)">${myVote?'Voto registrado: '+myVote:'Voten rápido — el tiempo se acaba.'}</p>
+  </div>`);
+}
+async function playerEpilogueVote(optId){
+  const me = await getPlayer(session.code, session.playerId);
+  me.epilogueVote = optId;
+  await setPlayer(session.code, session.playerId, me);
+  await pollPlayer();
 }
 
 let roleRevealed = false;
@@ -889,10 +1341,11 @@ function renderPlayerResults(mission, st){
   </div>`);
 }
 function renderPlayerEnd(st){
-  const ending = ENDINGS[st.endingId] || ENDINGS.catastrofico;
+  const ending = ENDINGS[st.endingId] || ENDINGS.atrapados;
+  const foundBadge = st.metKron ? 'Encontraron a Kron' : 'No encontraron a Kron';
   render(`
-  <div class="panel">
-    <div class="ending-badge">Desenlace</div>
+  <div class="panel ${st.metKron?'':'epilogue-panel'}">
+    <div class="ending-badge">${foundBadge}</div>
     <h1 class="title">${ending.title}</h1>
     <p class="story-text">${ending.desc}</p>
     <p class="story-text" style="color:var(--brass)">Revisen juntos la reflexión final en la pantalla principal.</p>
